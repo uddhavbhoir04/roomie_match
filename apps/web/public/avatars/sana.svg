@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Illustrated avatar">
+<rect width="160" height="160" rx="0" fill="#E3F4EC"/>
+<circle cx="132" cy="30" r="26" fill="#ffffff" opacity="0.5"/>
+<path d="M48 108c-6-26-4-48 6-62 7-10 16-14 26-14 12 0 22 5 28 15 9 15 9 38 4 61h-10c3-20 2-36-4-46-10 4-26 4-38-4-4 12-4 30-2 50z" fill="#3B2219"/>
+<path d="M28 160c4-30 24-46 52-46s48 16 52 46z" fill="#FF7058"/>
+<path d="M70 100h20v18c0 6-4 10-10 10s-10-4-10-10z" fill="#D9A27C"/>
+<path d="M70 112c6 4 14 4 20 0v4c-6 4-14 4-20 0z" fill="#000" opacity="0.08"/>
+<ellipse cx="80" cy="74" rx="26" ry="30" fill="#D9A27C"/>
+<ellipse cx="54" cy="78" rx="4" ry="6" fill="#D9A27C"/><ellipse cx="106" cy="78" rx="4" ry="6" fill="#D9A27C"/>
+
+
+<circle cx="70" cy="75" r="2.6" fill="#20243A"/><circle cx="90" cy="75" r="2.6" fill="#20243A"/>
+<path d="M73 90c4 4 10 4 14 0" fill="none" stroke="#20243A" stroke-width="2.5" stroke-linecap="round"/>
+<circle cx="64" cy="86" r="4" fill="#FF7058" opacity="0.18"/><circle cx="96" cy="86" r="4" fill="#FF7058" opacity="0.18"/>
+
+</svg>

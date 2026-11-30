@@ -1,0 +1,174 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * RoomieMatch design tokens.
+ * Source of truth: docs/DESIGN_SYSTEM.md. Change values here, never in components.
+ * Raw brand palette lives in --rm-*; semantic shadcn tokens map onto it.
+ */
+:root {
+  /* Brand palette */
+  --rm-cream: #fff9f4; /* primary background */
+  --rm-sand: #f5f0ea; /* secondary background */
+  --rm-ink: #20243a; /* primary text */
+  --rm-ink-soft: #646879; /* secondary text (AA-safe on cream/sand/white) */
+  --rm-ink-subtle: #73778a; /* brand secondary text — large text / decorative only */
+  --rm-coral: #ff7058; /* primary CTA fill */
+  --rm-coral-hover: #ff5f45;
+  --rm-coral-ink: #c9452f; /* coral used as text on light surfaces (AA) */
+  --rm-coral-tint: #ffe6e0;
+  --rm-lavender: #b9a7f5; /* secondary accent fill */
+  --rm-lavender-ink: #5b47c4; /* lavender used as text (AA) */
+  --rm-lavender-tint: #efeafd;
+  --rm-green: #279b72; /* success fill / icons */
+  --rm-green-ink: #1e7f5c; /* success text (AA) */
+  --rm-green-tint: #e3f4ec;
+  --rm-white: #ffffff; /* cards */
+  --rm-line: #ebe4dc; /* hairline borders */
+
+  /* Semantic (shadcn) tokens */
+  --background: var(--rm-cream);
+  --foreground: var(--rm-ink);
+  --card: var(--rm-white);
+  --card-foreground: var(--rm-ink);
+  --popover: var(--rm-white);
+  --popover-foreground: var(--rm-ink);
+  --primary: var(--rm-coral);
+  --primary-foreground: var(--rm-ink);
+  --secondary: var(--rm-sand);
+  --secondary-foreground: var(--rm-ink);
+  --muted: var(--rm-sand);
+  --muted-foreground: var(--rm-ink-soft);
+  --accent: var(--rm-lavender-tint);
+  --accent-foreground: var(--rm-ink);
+  --success: var(--rm-green);
+  --success-foreground: var(--rm-white);
+  --destructive: #c8372d;
+  --border: var(--rm-line);
+  --input: var(--rm-line);
+  --ring: var(--rm-lavender-ink);
+  --radius: 1rem;
+
+  /* Elevation */
+  --shadow-soft: 0 1px 2px rgb(32 36 58 / 0.04), 0 4px 16px rgb(32 36 58 / 0.05);
+  --shadow-lift: 0 2px 4px rgb(32 36 58 / 0.04), 0 16px 40px rgb(32 36 58 / 0.09);
+
+  /* Layout */
+  --header-height: 4.25rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Brand utilities: bg-coral, text-coral-ink, bg-lavender-tint, ... */
+  --color-cream: var(--rm-cream);
+  --color-sand: var(--rm-sand);
+  --color-ink: var(--rm-ink);
+  --color-ink-soft: var(--rm-ink-soft);
+  --color-ink-subtle: var(--rm-ink-subtle);
+  --color-coral: var(--rm-coral);
+  --color-coral-hover: var(--rm-coral-hover);
+  --color-coral-ink: var(--rm-coral-ink);
+  --color-coral-tint: var(--rm-coral-tint);
+  --color-lavender: var(--rm-lavender);
+  --color-lavender-ink: var(--rm-lavender-ink);
+  --color-lavender-tint: var(--rm-lavender-tint);
+  --color-green: var(--rm-green);
+  --color-green-ink: var(--rm-green-ink);
+  --color-green-tint: var(--rm-green-tint);
+
+  --font-sans: var(--font-inter);
+  --font-heading: var(--font-jakarta);
+
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.25);
+  --radius-2xl: calc(var(--radius) * 1.5);
+  --radius-3xl: calc(var(--radius) * 2);
+  --radius-4xl: calc(var(--radius) * 2.5);
+
+  --shadow-soft: var(--shadow-soft);
+  --shadow-lift: var(--shadow-lift);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--header-height) + 1rem);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-heading tracking-tight text-balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  ::selection {
+    background: var(--rm-lavender);
+    color: var(--rm-ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+@utility container-page {
+  width: 100%;
+  max-width: 76rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
+  @media (width >= 64rem) {
+    padding-inline: 2rem;
+  }
+}
+
+@utility section-y {
+  padding-block: 4.5rem;
+  @media (width >= 48rem) {
+    padding-block: 6.5rem;
+  }
+}
