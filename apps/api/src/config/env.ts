@@ -42,8 +42,8 @@ const envSchema = z
     // ---- Cookies (refresh token) ----
     /** Defaults to true in production. Must be true when COOKIE_SAMESITE=none. */
     COOKIE_SECURE: z.enum(["true", "false", "1", "0"]).optional(),
-    /** Use "none" when web and API are on different sites (e.g. Vercel + Render). */
-    COOKIE_SAMESITE: z.enum(["lax", "strict", "none"]).default("lax"),
+    /** Defaults to "none" in production (cross-site Vercel + Render) and "lax" in development/test. */
+    COOKIE_SAMESITE: z.enum(["lax", "strict", "none"]).optional(),
     COOKIE_DOMAIN: z.string().optional(),
 
     // ---- Rate limiting (per 15-minute window) ----
@@ -56,6 +56,7 @@ const envSchema = z
     ...e,
     COOKIE_SECURE:
       e.COOKIE_SECURE === undefined ? e.NODE_ENV === "production" : e.COOKIE_SECURE === "true" || e.COOKIE_SECURE === "1",
+    COOKIE_SAMESITE: e.COOKIE_SAMESITE ?? (e.NODE_ENV === "production" ? "none" : "lax"),
   }))
   .refine((e) => e.COOKIE_SAMESITE !== "none" || e.COOKIE_SECURE, {
     message: "COOKIE_SAMESITE=none requires COOKIE_SECURE=true",

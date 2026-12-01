@@ -25,7 +25,7 @@ export function createApp() {
       autoLogging: { ignore: (req) => isTest || req.url === "/api/health" },
     }),
   );
-  app.use(helmet());
+  app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
   app.use(
     cors({
       origin: env.CORS_ORIGINS,

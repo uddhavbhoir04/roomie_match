@@ -5,7 +5,7 @@ import { useAuthStore } from "@/store/auth-store";
 
 import { ApiError, type FieldError } from "./errors";
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? "/api").replace(/\/$/, "");
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api").replace(/\/$/, "");
 
 type Method = "GET" | "POST" | "PUT" | "DELETE";
 
