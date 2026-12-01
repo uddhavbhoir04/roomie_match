@@ -1,172 +1,23 @@
 -- =============================================================================
--- RoomieMatch — reference schema (MySQL 8.0.16+)
--- Source of truth for docs/DATABASE_DESIGN.md. Phase 2 will turn this into
--- versioned Sequelize migrations; do not hand-edit production from this file.
+-- RoomieMatch — FUTURE-PHASE reference schema (MySQL 8.0.17+)
+--
+-- Phase 2 tables (users, user_profiles, user_locations, lifestyle_profiles,
+-- lifestyle_preferences, refresh_tokens) are created by the versioned migrations
+-- in apps/api/src/database/migrations — those are the source of truth.
+--
+-- This file holds the DESIGN for tables planned in Phases 3–7. It is loaded on
+-- top of a migrated database to validate the design; each table will become a
+-- migration when its phase starts. Do not run this against production.
 --
 -- Conventions
---   * BIGINT UNSIGNED surrogate keys for high-volume tables, INT UNSIGNED for
---     small reference tables.
---   * public_id (UUID) is what the API exposes — never raw auto-increment IDs.
+--   * BIGINT UNSIGNED surrogate keys; public_id (UUID) is what the API exposes.
 --   * All timestamps stored in UTC.
---   * Soft delete (deleted_at) only on: users, user_profiles, room_listings,
---     chat_messages.
---   * Money stored as integer paise (payments) or whole rupees (rents/budgets).
+--   * Soft delete (deleted_at) on: users, room_listings, chat_messages.
+--   * Money: whole rupees for rents/budgets, integer paise for payments.
+--   * Locations are city/locality slugs validated against src/config/locations.ts.
 -- =============================================================================
 
 SET NAMES utf8mb4;
-
--- -----------------------------------------------------------------------------
--- Reference: cities & localities (multi-city expansion)
--- -----------------------------------------------------------------------------
-CREATE TABLE cities (
-  id            INT UNSIGNED     NOT NULL AUTO_INCREMENT,
-  name          VARCHAR(80)      NOT NULL,
-  state         VARCHAR(80)      NOT NULL,
-  slug          VARCHAR(80)      NOT NULL,
-  is_active     BOOLEAN          NOT NULL DEFAULT FALSE,
-  created_at    DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at    DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_cities_slug (slug),
-  KEY idx_cities_active (is_active)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
-CREATE TABLE localities (
-  id            INT UNSIGNED     NOT NULL AUTO_INCREMENT,
-  city_id       INT UNSIGNED     NOT NULL,
-  name          VARCHAR(100)     NOT NULL,
-  slug          VARCHAR(100)     NOT NULL,
-  latitude      DECIMAL(9,6)     NULL,
-  longitude     DECIMAL(9,6)     NULL,
-  is_active     BOOLEAN          NOT NULL DEFAULT TRUE,
-  created_at    DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at    DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_localities_city_slug (city_id, slug),
-  CONSTRAINT fk_localities_city FOREIGN KEY (city_id) REFERENCES cities (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
--- -----------------------------------------------------------------------------
--- Identity
--- -----------------------------------------------------------------------------
-CREATE TABLE users (
-  id                 BIGINT UNSIGNED  NOT NULL AUTO_INCREMENT,
-  public_id          CHAR(36)         NOT NULL DEFAULT (UUID()),
-  phone_e164         VARCHAR(16)      NULL,
-  email              VARCHAR(255)     NULL,
-  password_hash      VARCHAR(255)     NULL,
-  role               ENUM('user','listing_manager','admin') NOT NULL DEFAULT 'user',
-  status             ENUM('pending','active','suspended','deactivated') NOT NULL DEFAULT 'pending',
-  phone_verified_at  DATETIME         NULL,
-  email_verified_at  DATETIME         NULL,
-  last_active_at     DATETIME         NULL,
-  created_at         DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at         DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  deleted_at         DATETIME         NULL,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_users_public_id (public_id),
-  UNIQUE KEY uq_users_phone (phone_e164),
-  UNIQUE KEY uq_users_email (email),
-  KEY idx_users_role_status (role, status),
-  KEY idx_users_last_active (last_active_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
-CREATE TABLE user_profiles (
-  id                    BIGINT UNSIGNED  NOT NULL AUTO_INCREMENT,
-  user_id               BIGINT UNSIGNED  NOT NULL,
-  first_name            VARCHAR(60)      NOT NULL,
-  last_name             VARCHAR(60)      NULL,
-  date_of_birth         DATE             NULL,
-  gender                ENUM('female','male','non_binary','prefer_not_to_say') NULL,
-  occupation_type       ENUM('working_professional','student','self_employed','other') NULL,
-  occupation_title      VARCHAR(100)     NULL,
-  company_or_college    VARCHAR(120)     NULL,
-  bio                   VARCHAR(500)     NULL,
-  avatar_url            VARCHAR(500)     NULL,
-  budget_min            INT UNSIGNED     NULL COMMENT 'INR per month',
-  budget_max            INT UNSIGNED     NULL COMMENT 'INR per month',
-  move_in_date          DATE             NULL,
-  stay_duration_months  TINYINT UNSIGNED NULL,
-  looking_for           ENUM('room_in_flat','flatmate_for_my_flat','either') NOT NULL DEFAULT 'either',
-  is_discoverable       BOOLEAN          NOT NULL DEFAULT FALSE,
-  profile_completion    TINYINT UNSIGNED NOT NULL DEFAULT 0,
-  created_at            DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at            DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  deleted_at            DATETIME         NULL,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_user_profiles_user (user_id),
-  KEY idx_user_profiles_discovery_budget (is_discoverable, budget_min, budget_max),
-  KEY idx_user_profiles_move_in (is_discoverable, move_in_date),
-  KEY idx_user_profiles_gender (gender),
-  CONSTRAINT fk_user_profiles_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
-  CONSTRAINT chk_user_profiles_budget CHECK (budget_min IS NULL OR budget_max IS NULL OR budget_min <= budget_max),
-  CONSTRAINT chk_user_profiles_completion CHECK (profile_completion <= 100)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
--- -----------------------------------------------------------------------------
--- Lifestyle: what I am (profiles) vs what I want (preferences)
--- -----------------------------------------------------------------------------
-CREATE TABLE lifestyle_profiles (
-  id                  BIGINT UNSIGNED  NOT NULL AUTO_INCREMENT,
-  user_id             BIGINT UNSIGNED  NOT NULL,
-  sleep_time          TIME             NULL,
-  wake_time           TIME             NULL,
-  cleaning_frequency  ENUM('daily','every_few_days','weekly','rarely') NULL,
-  smoking             ENUM('never','outside_only','occasionally','regularly') NULL,
-  drinking            ENUM('never','socially','regularly') NULL,
-  diet                ENUM('vegetarian','eggetarian','non_vegetarian','vegan','jain') NULL,
-  cooking_frequency   ENUM('never','sometimes','daily') NULL,
-  pet_status          ENUM('no_pets','has_pets','open_to_pets') NULL,
-  guests_frequency    ENUM('never','rarely','occasionally','often') NULL,
-  parties             ENUM('never','occasionally','often') NULL,
-  work_schedule       ENUM('office_day','hybrid','remote','night_shift','student','irregular') NULL,
-  privacy_level       ENUM('very_private','balanced','very_social') NULL,
-  noise_tolerance     ENUM('low','medium','high') NULL,
-  hobbies             JSON             NULL COMMENT 'array of hobby slugs',
-  created_at          DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at          DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_lifestyle_profiles_user (user_id),
-  KEY idx_lifestyle_smoking_diet_sleep (smoking, diet, sleep_time),
-  KEY idx_lifestyle_cleaning (cleaning_frequency),
-  CONSTRAINT fk_lifestyle_profiles_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
-CREATE TABLE lifestyle_preferences (
-  id               BIGINT UNSIGNED  NOT NULL AUTO_INCREMENT,
-  user_id          BIGINT UNSIGNED  NOT NULL,
-  preference_key   ENUM(
-                     'sleep_time','wake_time','cleaning_frequency','smoking','drinking',
-                     'diet','pets','guests_frequency','parties','work_schedule',
-                     'privacy_level','noise_tolerance','roommate_gender','roommate_age_range'
-                   ) NOT NULL,
-  preferred_value  JSON             NOT NULL COMMENT 'e.g. "23:00", ["vegetarian","vegan"], {"min":22,"max":30}',
-  importance       ENUM('flexible','important','non_negotiable') NOT NULL DEFAULT 'flexible',
-  created_at       DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at       DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_lifestyle_preferences_user_key (user_id, preference_key),
-  KEY idx_lifestyle_preferences_key_importance (preference_key, importance),
-  CONSTRAINT fk_lifestyle_preferences_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
-CREATE TABLE user_locations (
-  id                   BIGINT UNSIGNED  NOT NULL AUTO_INCREMENT,
-  user_id              BIGINT UNSIGNED  NOT NULL,
-  city_id              INT UNSIGNED     NOT NULL,
-  locality_id          INT UNSIGNED     NULL,
-  location_type        ENUM('preferred','current','work') NOT NULL DEFAULT 'preferred',
-  is_primary           BOOLEAN          NOT NULL DEFAULT FALSE,
-  max_commute_minutes  SMALLINT UNSIGNED NULL,
-  created_at           DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at           DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_user_locations (user_id, location_type, city_id, locality_id),
-  KEY idx_user_locations_area (city_id, locality_id, location_type),
-  CONSTRAINT fk_user_locations_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
-  CONSTRAINT fk_user_locations_city FOREIGN KEY (city_id) REFERENCES cities (id),
-  CONSTRAINT fk_user_locations_locality FOREIGN KEY (locality_id) REFERENCES localities (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- -----------------------------------------------------------------------------
 -- Listings (future phase)
@@ -175,8 +26,8 @@ CREATE TABLE room_listings (
   id                       BIGINT UNSIGNED  NOT NULL AUTO_INCREMENT,
   public_id                CHAR(36)         NOT NULL DEFAULT (UUID()),
   owner_user_id            BIGINT UNSIGNED  NOT NULL,
-  city_id                  INT UNSIGNED     NOT NULL,
-  locality_id              INT UNSIGNED     NULL,
+  city                     VARCHAR(40)      NOT NULL COMMENT 'city slug (src/config/locations.ts)',
+  locality                 VARCHAR(40)      NULL     COMMENT 'locality slug',
   title                    VARCHAR(150)     NOT NULL,
   description              TEXT             NULL,
   listing_type             ENUM('room_in_shared_flat','entire_flat') NOT NULL,
@@ -202,13 +53,11 @@ CREATE TABLE room_listings (
   deleted_at               DATETIME         NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uq_room_listings_public_id (public_id),
-  KEY idx_room_listings_search (status, city_id, locality_id, monthly_rent),
+  KEY idx_room_listings_search (status, city, locality, monthly_rent),
   KEY idx_room_listings_featured (status, is_featured, featured_until),
   KEY idx_room_listings_available (status, available_from),
   KEY idx_room_listings_owner (owner_user_id),
-  CONSTRAINT fk_room_listings_owner FOREIGN KEY (owner_user_id) REFERENCES users (id),
-  CONSTRAINT fk_room_listings_city FOREIGN KEY (city_id) REFERENCES cities (id),
-  CONSTRAINT fk_room_listings_locality FOREIGN KEY (locality_id) REFERENCES localities (id)
+  CONSTRAINT fk_room_listings_owner FOREIGN KEY (owner_user_id) REFERENCES users (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE listing_images (
@@ -438,19 +287,3 @@ CREATE TABLE payments (
   CONSTRAINT fk_payments_listing FOREIGN KEY (listing_id) REFERENCES room_listings (id),
   CONSTRAINT chk_payments_refund CHECK (refunded_amount_paise <= amount_paise)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
--- -----------------------------------------------------------------------------
--- Seed: launch city & neighbourhoods
--- -----------------------------------------------------------------------------
-INSERT INTO cities (name, state, slug, is_active) VALUES ('Mumbai', 'Maharashtra', 'mumbai', TRUE);
-
-INSERT INTO localities (city_id, name, slug)
-SELECT id, l.name, l.slug FROM cities
-CROSS JOIN (
-  SELECT 'Andheri' AS name, 'andheri' AS slug UNION ALL
-  SELECT 'Powai', 'powai' UNION ALL
-  SELECT 'Bandra', 'bandra' UNION ALL
-  SELECT 'Thane', 'thane' UNION ALL
-  SELECT 'Navi Mumbai', 'navi-mumbai'
-) AS l
-WHERE cities.slug = 'mumbai';

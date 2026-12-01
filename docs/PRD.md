@@ -89,7 +89,7 @@ A **lifestyle-based roommate matching platform** with a familiar like/pass disco
 | # | Feature | Description | Phase |
 |---|---|---|---|
 | F1 | Marketing site | Landing page explaining value, safety and FAQ. | **1 (done)** |
-| F2 | Phone-OTP signup & login | Account creation with Indian mobile number; JWT sessions. | 2 |
+| F2 | Signup & login | Email + password with optional Indian mobile; JWT access tokens + rotating refresh sessions (implemented, Phase 2A). Phone OTP later. | 2A ✅ (API) |
 | F3 | Profile builder | Basics, photos, budget, areas, move-in date, occupation. | 2 |
 | F4 | Lifestyle profile | Own habits across 12+ lifestyle dimensions. | 2 |
 | F5 | Lifestyle preferences | Desired roommate habits with Flexible / Important / Non-negotiable. | 2 |
@@ -97,7 +97,7 @@ A **lifestyle-based roommate matching platform** with a familiar like/pass disco
 | F7 | Like / pass & matching | Mutual like → match. | 3 |
 | F8 | Compatibility breakdown | Explain *why* two people match or clash. | 3 |
 | F9 | Real-time chat | 1:1 chat for matches (Socket.IO). | 4 |
-| F10 | Verification | Phone (Phase 2), government ID & selfie via partner (Phase 5). | 2 / 5 |
+| F10 | Verification | Phone OTP (later phase), government ID & selfie via partner (Phase 5). | 3+ / 5 |
 | F11 | Meeting scheduler | Propose video call / public meetup / property visit. | 5 |
 | F12 | Report & block | Report profiles, messages and listings; block users. | 3 |
 | F13 | Room listings | Users and owners list rooms with photos. | 6 |
@@ -108,7 +108,7 @@ A **lifestyle-based roommate matching platform** with a familiar like/pass disco
 
 The **MVP (end of Phase 4)** is the smallest product that delivers the core promise in Mumbai:
 
-- Phone OTP signup/login.
+- Email + password signup/login (phone OTP as a fast follow).
 - Profile + lifestyle profile + preferences with importance levels.
 - Discovery feed with non-negotiable filtering and compatibility score.
 - Like/pass, matches, and real-time 1:1 chat.
@@ -163,8 +163,8 @@ Roles are stored in `users.role` (`user`, `listing_manager`, `admin`). Fine-grai
 - FR-1.4 All navigation links and CTAs resolve to a real page or section (no dead links).
 
 ### FR-2 Accounts (Phase 2)
-- FR-2.1 Users register and log in with an Indian mobile number + OTP.
-- FR-2.2 Email is optional and verified separately.
+- FR-2.1 Users register and log in with email + password; an Indian mobile number is optional and unique. *(Implemented, Phase 2A.)*
+- FR-2.2 Email and phone verification follow in a later phase; phone OTP login is planned.
 - FR-2.3 Users can deactivate and request deletion of their account.
 
 ### FR-3 Profiles & lifestyle (Phase 2)
@@ -214,7 +214,7 @@ Roles are stored in `users.role` (`user`, `listing_manager`, `admin`). Fine-grai
 
 - **Data protection:** Comply with India's **Digital Personal Data Protection Act, 2023** — explicit consent, purpose limitation, data-principal rights (access, correction, erasure), breach notification.
 - **Identity documents** are never stored as ordinary profile fields. Raw ID numbers and document images stay with a regulated verification partner; we store only status, provider reference, document type, a masked value and a keyed fingerprint for duplicate detection. Full Aadhaar numbers are never stored.
-- **Authentication:** OTP with rate limits and lockouts; short-lived JWT access tokens + rotating refresh tokens in httpOnly, Secure, SameSite cookies.
+- **Authentication:** bcrypt-hashed passwords, login lockouts and rate limits; short-lived JWT access tokens + rotating refresh tokens in httpOnly, Secure, SameSite cookies with reuse detection *(implemented, Phase 2A)*. Phone OTP to follow.
 - **Authorisation:** Every resource access is checked against ownership or match membership; admins use separate, audited routes.
 - **Transport:** HTTPS everywhere; HSTS; TLS to the database.
 - **Input handling:** Schema validation (zod) on every request; parameterised queries via Sequelize; output encoding; strict CORS allowlist; Helmet security headers.

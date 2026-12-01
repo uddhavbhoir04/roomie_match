@@ -1,6 +1,6 @@
 # RoomieMatch — API Conventions
 
-Applies to every endpoint in `apps/api`. Phase 1 implements the envelope, error handling, request IDs and the health endpoints; the rest of this document is the contract for Phase 2+.
+Applies to every endpoint in `apps/api`. Implemented so far: the envelope, error handling, request IDs, health, auth, profile and lifestyle endpoints. Sections marked planned are the contract for later phases.
 
 ## 1. Base URL & versioning
 
@@ -12,27 +12,28 @@ Applies to every endpoint in `apps/api`. Phase 1 implements the envelope, error 
 - **Unversioned operational endpoints:** `/api/health`, `/api/health/db`.
 - **Product endpoints are versioned:** `/api/v1/...`. Breaking changes ship as `/api/v2` with v1 kept alive for a published deprecation window (minimum 90 days; announced via `Deprecation` and `Sunset` headers).
 
-## 2. Implemented endpoints (Phase 1)
+## 2. Implemented endpoints
 
-### `GET /api/health`
-Liveness. Does not touch the database (safe for frequent uptime checks).
+Phase 1: health. Phase 2A: auth, profile, lifestyle. Full request/response examples are in [`apps/api/README.md`](../apps/api/README.md#endpoints); a Postman collection is in `apps/api/postman/`.
 
-```json
-200 OK
-{ "success": true, "message": "RoomieMatch API is running" }
-```
+| Method | Path | Auth |
+|---|---|---|
+| GET | `/api/health` | — |
+| GET | `/api/health/db` | — |
+| POST | `/api/v1/auth/register` | — |
+| POST | `/api/v1/auth/login` | — |
+| POST | `/api/v1/auth/refresh` | refresh cookie |
+| POST | `/api/v1/auth/logout` | refresh cookie |
+| GET | `/api/v1/auth/me` | Bearer |
+| POST | `/api/v1/profile` | Bearer |
+| GET / PUT | `/api/v1/profile/me` | Bearer |
+| GET | `/api/v1/profile/completion` | Bearer |
+| POST | `/api/v1/lifestyle` | Bearer |
+| GET / PUT | `/api/v1/lifestyle/me` | Bearer |
+| POST / GET | `/api/v1/lifestyle/preferences` | Bearer |
 
-### `GET /api/health/db`
-Readiness of MySQL (`SELECT 1`).
-
-```json
-200 OK
-{ "success": true, "message": "Database is reachable", "data": { "database": "up", "latencyMs": 1 } }
-```
-```json
-503 Service Unavailable
-{ "success": false, "error": { "code": "SERVICE_UNAVAILABLE", "message": "Database is unreachable", "requestId": "…" } }
-```
+`GET /api/health` → `200 { "success": true, "message": "RoomieMatch API is running", "data": null }` (no database access; safe for uptime checks).
+`GET /api/health/db` → `200` with `{ "database": "up", "latencyMs": n }`, or `503 SERVICE_UNAVAILABLE`.
 
 ## 3. Resource naming
 
@@ -59,7 +60,7 @@ Readiness of MySQL (`SELECT 1`).
 | 403 | `FORBIDDEN` | Authenticated but not allowed (e.g. not a match member) |
 | 404 | `NOT_FOUND` | Unknown route or resource (also used instead of 403 to avoid leaking existence) |
 | 409 | `CONFLICT` | Duplicate (e.g. phone already registered) |
-| 413 | `BAD_REQUEST` | Body exceeds 100 kb |
+| 413 | `PAYLOAD_TOO_LARGE` | Body exceeds 100 kb |
 | 422 | `VALIDATION_ERROR` | Body/params fail zod validation |
 | 429 | `RATE_LIMITED` | Too many requests (`Retry-After` header) |
 | 500 | `INTERNAL_ERROR` | Unexpected; message hidden in production |
@@ -72,28 +73,29 @@ Readiness of MySQL (`SELECT 1`).
 ```json
 {
   "success": true,
-  "message": "Optional human-readable message",
-  "data": { },
-  "meta": { }
+  "message": "Profile updated successfully",
+  "data": { }
 }
 ```
+
+`data` is always present (`null` when there is nothing to return).
 
 **Error**
 
 ```json
 {
   "success": false,
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "Request validation failed",
-    "details": [{ "path": "budgetMax", "message": "Must be greater than budgetMin" }],
-    "requestId": "2e9d287a-d661-4009-a28b-9398a1497f39"
-  }
+  "message": "Validation failed",
+  "errors": [{ "field": "budgetMax", "message": "budgetMin must be less than or equal to budgetMax" }],
+  "code": "VALIDATION_ERROR",
+  "requestId": "2e9d287a-d661-4009-a28b-9398a1497f39"
 }
 ```
 
-- `error.code` is stable and machine-readable; clients branch on `code`, never on `message`.
-- `requestId` matches the `X-Request-Id` response header and server logs — include it in support tickets.
+- `errors` is always an array of `{ field, message }`. `field` is a dot path (`preferences.1.preferenceValue`), or `null` for request-level errors; the array is empty when nothing is field-specific.
+- `code` is stable and machine-readable; clients branch on `code`, never on `message`. Codes in use: `BAD_REQUEST`, `VALIDATION_ERROR`, `AUTH_TOKEN_MISSING`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `INVALID_CREDENTIALS`, `REFRESH_TOKEN_INVALID`, `ACCOUNT_SUSPENDED`, `ORIGIN_NOT_ALLOWED`, `FORBIDDEN`, `NOT_FOUND`, `EMAIL_TAKEN`, `PHONE_TAKEN`, `CONFLICT`, `PAYLOAD_TOO_LARGE`, `RATE_LIMITED`, `SERVICE_UNAVAILABLE`, `INTERNAL_ERROR`.
+- `requestId` matches the `X-Request-Id` response header and the server logs; include it in support tickets.
+- 500 responses hide internal details in production. Stack traces and SQL are never returned.
 - Implemented in `src/utils/api-response.ts` (`sendSuccess`, `sendError`) and `src/middlewares/error-handler.ts`.
 
 ## 6. Pagination
@@ -122,31 +124,35 @@ GET /api/v1/matches/{id}/messages?limit=30&cursor=eyJpZCI6MTIzNH0
 
 ## 8. Validation
 
-- Every route validates `params`, `query` and `body` with **zod** schemas in `<module>.validator.ts` before the controller runs.
-- Unknown body fields are stripped (`.strip()`), never persisted.
-- Validation failures throw `ZodError` → 422 envelope.
+Implemented with zod (`src/middlewares/validate.middleware.ts`).
 
-## 9. Authentication (Phase 2 plan)
+- Every route validates `params` and `body` with zod schemas in `<module>.validator.ts` before the controller runs; parsed (normalised) values replace the raw input.
+- Body schemas are **strict**: unknown fields (e.g. `userId`, `role`, `profileCompletionPercentage`) are rejected with 422, never silently ignored or persisted.
+- Failures return `422 VALIDATION_ERROR` with every problem listed in `errors[]`.
+- Business rules that need stored data (budget order across partial updates, localities valid for the city) are checked in services and use the same 422 shape.
 
-- Login via phone OTP: `POST /api/v1/auth/otp/request` → `POST /api/v1/auth/otp/verify`.
-- **Access token:** JWT, 15 min, sent as `Authorization: Bearer <token>` (mobile) **or** httpOnly cookie `rm_at` (web).
-- **Refresh token:** opaque, rotating, 30 days, httpOnly + Secure + SameSite=Lax cookie `rm_rt`, path `/api/v1/auth/refresh`; reuse detection revokes the family.
-- CSRF: SameSite cookies + `Origin` check on state-changing requests from the browser.
-- Admin endpoints under `/api/v1/admin/*`, require `role = admin`, and are audit-logged.
+## 9. Authentication (implemented in Phase 2A)
 
-## 10. Rate limiting (Phase 2+)
+- **Register / login:** email + password (`POST /api/v1/auth/register`, `/login`). Phone OTP login is a later addition; the phone number is collected (optional, unique) but not yet verified.
+- **Access token:** JWT HS256, 15 min (`ACCESS_TOKEN_TTL_SECONDS`), returned in the JSON body and sent as `Authorization: Bearer <token>`. Claims: `sub` = user public UUID, `typ: "access"`, `iss: roomiematch-api`, `aud: roomiematch-app`.
+- **Refresh token:** opaque 256-bit value in the httpOnly cookie `rm_refresh` (path `/api/v1/auth`, 30 days, `Secure`/`SameSite` from env). Stored as a SHA-256 hash, rotated on every `POST /auth/refresh`; reuse of a rotated token revokes the whole session family.
+- **Logout** revokes the refresh session and clears the cookie. Access tokens are stateless and stay valid until expiry (≤ 15 min); the API says so in the logout response.
+- **Ownership:** `requireAuth` resolves the user from the token and checks they're still `active`. Services act only on `req.auth.userId`. Body schemas are strict, so an injected `userId` is rejected with 422.
+- **CSRF:** cookie-authenticated endpoints (`refresh`, `logout`) reject browser requests whose `Origin` isn't in `CORS_ORIGINS`.
+- Admin endpoints (later) will live under `/api/v1/admin/*`, require `role = admin`, and be audit-logged.
 
-Redis-backed, per IP and per user:
+## 10. Rate limiting
+
+Implemented (in-memory, per instance; move to Redis before scaling horizontally):
 
 | Scope | Limit |
 |---|---|
-| OTP request | 3 / 10 min per phone, 10 / hour per IP |
-| OTP verify | 5 attempts per code |
-| Likes | 100 / day (free tier) |
-| Messages | 60 / min per user |
-| General API | 300 / min per user |
+| Failed logins | 5 / 15 min per IP + email (`LOGIN_RATE_LIMIT_MAX`); successful logins don't count |
+| All `/api/v1/auth/*` | 50 / 15 min per IP (`AUTH_RATE_LIMIT_MAX`) |
 
-Responses include `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` headers; 429 includes `Retry-After`.
+Planned: likes (100/day free tier), messages (60/min), general API (300/min per user).
+
+Responses carry `RateLimit` / `RateLimit-Policy` headers (IETF draft-8); exceeding a limit returns `429 RATE_LIMITED`.
 
 ## 11. Headers
 

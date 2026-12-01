@@ -67,7 +67,7 @@ export function Hero() {
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Button asChild size="xl">
-              <Link href="/get-started">
+              <Link href="/register">
                 Find Your Roommate
                 <ArrowRight data-icon="inline-end" aria-hidden="true" />
               </Link>

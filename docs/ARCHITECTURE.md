@@ -67,7 +67,7 @@ roomiematch/
 └── README.md
 ```
 
-A shared `packages/` folder (e.g. `packages/types` for API contracts, `packages/config` for lint/tsconfig) will be introduced in Phase 2 once the first API contracts exist — not before, to avoid empty abstractions.
+A shared `packages/` folder (e.g. `packages/types` for API contracts) will be introduced when the frontend starts consuming the Phase 2A API, so request/response types are shared instead of duplicated.
 
 ## 4. Frontend (`apps/web`)
 
@@ -103,14 +103,19 @@ Key decisions:
 
 ```
 src/
-├── config/        env.ts (zod-validated), logger.ts (pino)
-├── database/      sequelize.ts (instance, connect/check/disconnect)
-├── middlewares/   request-id, not-found, error-handler (+ auth, rate-limit in Phase 2)
-├── modules/       <domain>/{routes,controller,service,model,validator}.ts
-│   └── health/    Phase 1 module
+├── config/        env.ts (zod-validated), logger.ts (pino), locations.ts (supported cities/localities)
+├── constants/     lifestyle.ts — allowed enum values shared by models and validators
+├── database/      sequelize.ts, migrator.ts (Umzug), cli.ts, migrations/, seeders/
+├── models/        Sequelize models + associations (shared: associations span modules)
+├── middlewares/   auth (requireAuth), validate (zod), rate-limit, origin-check, error-handler, not-found, request-id
+├── modules/       <domain>/{routes,controller,service,validator,serializer}.ts
+│   ├── auth/      register, login, refresh rotation, logout, me
+│   ├── profile/   profile CRUD + completion scoring
+│   ├── lifestyle/ questionnaire + roommate preferences
+│   └── health/
 ├── routes/        index.ts — mounts /api/health and /api/v1/*
-├── utils/         AppError, response helpers
-├── models/ controllers/ services/ validators/   cross-cutting code shared by modules
+├── utils/         AppError, response helpers, jwt, password (bcrypt), phone normalisation
+├── types/         Express request augmentation (req.auth)
 ├── app.ts         Express app factory (testable without listening)
 └── server.ts      Boot: connect DB → listen → graceful shutdown
 ```
@@ -140,15 +145,14 @@ sequenceDiagram
   E-->>C: { success: false, error: { code, message, requestId } }
 ```
 
-### Planned modules
+### Modules
 
 | Module | Responsibility | Phase |
 |---|---|---|
-| `auth` | OTP request/verify, JWT access + refresh rotation, logout | 2 |
+| `auth` ✅ | Email + password register/login, JWT access tokens, rotating refresh tokens with reuse detection, logout (phone OTP later) | 2A |
 | `users` | Account settings, deactivation, DPDP data export/erasure | 2 |
-| `profiles` | `user_profiles`, photos | 2 |
-| `lifestyle` | `lifestyle_profiles`, `lifestyle_preferences` | 2 |
-| `locations` | Cities, localities, `user_locations` | 2 |
+| `profile` ✅ | `user_profiles`, `user_locations`, completion tracking (photo uploads later) | 2A |
+| `lifestyle` ✅ | `lifestyle_profiles`, `lifestyle_preferences` | 2A |
 | `discovery` | Candidate filtering + compatibility scoring + feed cache | 3 |
 | `likes` / `matches` | Like/pass, mutual-match creation (transactional) | 3 |
 | `safety` | Reports, blocks, moderation queue | 3 |
@@ -159,6 +163,14 @@ sequenceDiagram
 | `billing` | Subscriptions, payments, Razorpay webhooks | 7 |
 
 Rules: modules talk to each other through **service functions**, never by importing another module's models directly. Cross-module associations live in `src/models/index.ts`.
+
+## 5a. Authentication design (Phase 2A)
+
+- **Credentials:** email + password (bcrypt, cost 12). Phone numbers are collected and normalised to E.164 but not yet verified; phone OTP is a later addition.
+- **Tokens:** 15-minute HS256 access JWT in the response body (kept in memory by the client, sent as a Bearer header) plus a 30-day opaque refresh token in an httpOnly cookie scoped to `/api/v1/auth`.
+- **Rotation:** every refresh revokes the presented token and issues a new one in the same *family*. Presenting a revoked token is treated as theft, and the whole family is revoked.
+- **Revocation limits:** logout revokes the refresh family; an already-issued access token stays valid until it expires (≤ 15 min). `requireAuth` re-checks `account_status` on every request, so suspensions take effect immediately.
+- **Abuse controls:** login lockout per IP + email, an `/auth` limit per IP, an Origin allowlist on cookie endpoints, timing-equalised password checks.
 
 ## 6. Matching approach (design only — Phase 3)
 
@@ -207,7 +219,7 @@ This scales comfortably to tens of thousands of users per city in MySQL; if need
 | Web | **Vercel** | Root directory `apps/web`; `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_API_URL`. |
 | API | **Render** (Web Service) | Root `apps/api`; build `npm ci && npm run build`; start `npm start`; health check path `/api/health`. Region: Singapore (closest to Mumbai) or Mumbai when available. |
 | Database | **Managed MySQL 8** (e.g. AWS RDS ap-south-1, Aiven, DigitalOcean BLR) | TLS required (`DB_SSL=true`, `DB_SSL_REJECT_UNAUTHORIZED=true`, `DB_SSL_CA`). Daily backups + PITR. Data stored in India for DPDP comfort. |
-| Migrations | `sequelize-cli` / Umzug | Run as a Render pre-deploy command from Phase 2. |
+| Migrations | Umzug (`apps/api/src/database/migrations`) | Render pre-deploy command: `npm run db:migrate:prod` (runs compiled migrations). |
 
 ## 12. Multi-city extensibility
 

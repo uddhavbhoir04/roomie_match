@@ -4,7 +4,7 @@ import { siteConfig } from "@/lib/site-config";
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/login", "/get-started"] },
+    rules: { userAgent: "*", allow: "/", disallow: ["/login", "/register", "/forgot-password", "/onboarding", "/profile", "/api/"] },
     sitemap: `${siteConfig.url}/sitemap.xml`,
   };
 }

@@ -20,7 +20,7 @@ export function CtaBanner() {
             </p>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
               <Button asChild size="xl" variant="dark">
-                <Link href="/get-started">
+                <Link href="/register">
                   Find Your Roommate
                   <ArrowRight data-icon="inline-end" aria-hidden="true" />
                 </Link>

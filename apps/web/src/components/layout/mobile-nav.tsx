@@ -81,7 +81,7 @@ export function MobileNav() {
         </nav>
         <div className="mt-auto flex flex-col gap-3 border-t border-border p-5">
           <Button asChild size="xl" className="w-full">
-            <Link href="/get-started" onClick={close}>
+            <Link href="/register" onClick={close}>
               Get Started
             </Link>
           </Button>

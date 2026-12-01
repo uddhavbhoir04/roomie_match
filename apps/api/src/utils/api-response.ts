@@ -1,31 +1,35 @@
 import type { Response } from "express";
 
-import type { ErrorCode } from "./app-error.js";
+import type { ErrorCode, FieldError } from "./app-error.js";
 
 export interface SuccessBody<T> {
   success: true;
-  message?: string;
-  data?: T;
-  meta?: Record<string, unknown>;
+  message: string;
+  data: T | null;
 }
 
 export interface ErrorBody {
   success: false;
-  error: { code: ErrorCode; message: string; details?: unknown; requestId?: string };
+  message: string;
+  errors: FieldError[];
+  code: ErrorCode;
+  requestId?: string;
 }
 
 export function sendSuccess<T>(
   res: Response,
-  { status = 200, message, data, meta }: { status?: number; message?: string; data?: T; meta?: Record<string, unknown> } = {},
+  { status = 200, message = "OK", data }: { status?: number; message?: string; data?: T } = {},
 ) {
-  const body: SuccessBody<T> = { success: true };
-  if (message !== undefined) body.message = message;
-  if (data !== undefined) body.data = data;
-  if (meta !== undefined) body.meta = meta;
+  const body: SuccessBody<T> = { success: true, message, data: data ?? null };
   return res.status(status).json(body);
 }
 
-export function sendError(res: Response, status: number, error: ErrorBody["error"]) {
-  const body: ErrorBody = { success: false, error };
+export function sendError(
+  res: Response,
+  status: number,
+  { code, message, errors = [], requestId }: { code: ErrorCode; message: string; errors?: FieldError[]; requestId?: string },
+) {
+  const body: ErrorBody = { success: false, message, errors, code };
+  if (requestId) body.requestId = requestId;
   return res.status(status).json(body);
 }

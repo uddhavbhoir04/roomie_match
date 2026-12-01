@@ -8,6 +8,7 @@ This document maps the end-to-end journey from first visit to deciding whether t
 |---|---|
 | ✅ **Phase 1** | Implemented and working now |
 | 🟡 **Placeholder** | Page exists in Phase 1 but shows an honest "coming soon" state |
+| ✅ **Phase 2** | Implemented end-to-end: API (2A) + screens (2B), covered by API and Playwright tests |
 | ⏳ **Planned** | Designed, not built — target phase shown |
 
 ## Journey overview
@@ -47,15 +48,15 @@ flowchart LR
 |---|---|---|---|---|
 | 1 | **Visit RoomieMatch** | Lands on the homepage from search, Instagram, a friend or a college group. | Fast, mobile-first landing page; clear headline about lifestyle matching. | ✅ Phase 1 |
 | 2 | **Understand the platform** | Scrolls through problem, how it works, lifestyle matching, demo profiles, safety, benefits and FAQ. | Explains importance levels (flexible / important / non-negotiable), shows clearly-labelled demo cards, states which safety features are planned. | ✅ Phase 1 |
-| 3 | **Click "Find Your Roommate"** | Taps the hero or header CTA. | Routes to `/get-started`, which honestly says sign-ups open soon (no fake form). | 🟡 Placeholder (Phase 1) → ⏳ Phase 2 |
-| 4 | **Register** | Enters Indian mobile number, receives OTP, agrees to terms & privacy consent. | Creates `users` row (`status = pending`), records consent, issues session. `/login` is a placeholder today. | 🟡 Placeholder → ⏳ Phase 2 |
-| 5 | **Complete profile** | Adds name, DOB, gender, occupation, photo, bio, budget, preferred areas, move-in date. | Saves `user_profiles` + `user_locations`; computes `profile_completion`. | ⏳ Phase 2 |
-| 6 | **Enter lifestyle preferences** | Describes own habits, then what they want in a roommate and how much each matters. | Saves `lifestyle_profiles` and `lifestyle_preferences` with importance levels. Profile becomes discoverable when complete. | ⏳ Phase 2 |
+| 3 | **Click "Find Your Roommate"** | Taps the hero or header CTA. | Routes to `/register` (`/get-started` redirects there). | ✅ Phase 2 |
+| 4 | **Register** | Enters name, email, optional mobile number and password; agrees to terms & privacy. | `POST /api/v1/auth/register` creates the `users` row and an empty profile, returns an access token and sets the refresh cookie. `/register` and `/login` screens; session restored from the httpOnly cookie on reload. Phone OTP comes later. | ✅ Phase 2 |
+| 5 | **Complete profile** | Adds age, gender, occupation, company, bio, food preference, room requirement, budget, preferred localities, move-in date. | `POST /api/v1/profile` / `PUT /profile/me` save `user_profiles` + `user_locations`; Onboarding steps 1–2 at `/onboarding`; edit later at `/profile/edit`. | ✅ Phase 2 |
+| 6 | **Enter lifestyle preferences** | Describes own habits, then what they want in a roommate and how much each matters. | `POST /api/v1/lifestyle` and `POST /lifestyle/preferences` save answers plus importance levels and non-negotiable flags; completion reaches 100%. Onboarding steps 3–7; edit at `/profile/lifestyle`. | ✅ Phase 2 |
 | 7 | **Platform discovers compatible people** | Opens the discovery feed. | Filters by city/locality, budget overlap and **mutual non-negotiables**, then ranks by weighted compatibility; caches feed in Redis. | ⏳ Phase 3 |
 | 8 | **Like or pass** | Swipes / taps like or pass on each card; can open a compatibility breakdown. | Writes `user_likes` (idempotent per pair). | ⏳ Phase 3 |
 | 9 | **Both users match** | Gets a "It's a lifestyle match" moment. | On mutual like, creates exactly one `matches` row (ordered pair) and a `chat_rooms` row; sends notification. | ⏳ Phase 3 |
 | 10 | **Users chat** | Messages the match; discusses rent split, house rules, move-in timing. | Real-time delivery via Socket.IO; persisted in `chat_messages`; report/block available in chat. | ⏳ Phase 4 |
-| 11 | **Users verify identities** | Verifies phone (at signup) and optionally government ID + selfie. | Phone verified at signup (Phase 2). ID verification via a regulated partner — only status and masked reference stored in `verifications`. | ⏳ Phase 2 (phone) / Phase 5 (ID) |
+| 11 | **Users verify identities** | Verifies phone (at signup) and optionally government ID + selfie. | Phone OTP verification and ID verification via a regulated partner (only status and masked reference stored in `verifications`). | ⏳ Later phase (phone) / Phase 5 (ID) |
 | 12 | **Schedule a meeting** | Proposes a video call or a meetup in a public place. | `meeting_schedules` row with status flow `proposed → accepted → completed`; safety tips + "share plan with a friend". | ⏳ Phase 5 |
 | 13 | **Visit the property** | Visits the flat together (one user's flat or a listing). | Meeting of type `property_visit`, optionally linked to a `room_listings` entry. | ⏳ Phase 5–6 |
 | 14 | **Decide whether to live together** | Each person records yes / no / undecided. | Stores `proposer_decision` / `invitee_decision`; "yes + yes" prompts a move-in checklist; "no" returns both to discovery. Outcome feeds the north-star metric. | ⏳ Phase 5 |

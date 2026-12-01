@@ -1,0 +1,31 @@
+import { safeNextPath } from "@/lib/validation";
+import { getCompletion } from "@/services/profile.service";
+
+export const ROUTES = {
+  home: "/",
+  login: "/login",
+  register: "/register",
+  forgotPassword: "/forgot-password",
+  onboarding: "/onboarding",
+  profile: "/profile",
+  editProfile: "/profile/edit",
+  editLifestyle: "/profile/lifestyle",
+} as const;
+
+/** Where signed-in users with a complete profile land. Switch to "/discover" when matching ships (Phase 3). */
+export const HOME_ROUTE = ROUTES.profile;
+
+export const loginUrl = (next?: string) =>
+  next && safeNextPath(next) ? `${ROUTES.login}?next=${encodeURIComponent(next)}` : ROUTES.login;
+
+/** After login/registration: honour a safe ?next, else route by profile completion. */
+export async function resolvePostAuthRoute(next?: string | null): Promise<string> {
+  const safe = safeNextPath(next);
+  if (safe) return safe;
+  try {
+    const completion = await getCompletion();
+    return completion.completionPercentage >= 100 ? HOME_ROUTE : ROUTES.onboarding;
+  } catch {
+    return ROUTES.onboarding;
+  }
+}

@@ -6,7 +6,7 @@ RoomieMatch is an India-first, lifestyle-based roommate matching platform. Inste
 
 Launching first in **Mumbai**: Andheri, Powai, Bandra, Thane and Navi Mumbai.
 
-**Current status: Phase 1 — Product foundation & UI/UX.** This phase includes the product docs, database design, design system, a production-ready landing page and the backend foundation. Authentication, matching, chat, verification, listings and payments are **not built yet** (see [Roadmap](#roadmap)).
+**Current status: Phase 2 complete — accounts, onboarding and profiles, end to end.** Done so far: product docs, design system and landing page (Phase 1), plus the backend for registration/login (JWT + rotating refresh tokens), profiles, the lifestyle questionnaire, roommate preferences and completion tracking (Phase 2A). Phase 2B adds the screens: registration, login, a 7-step onboarding, the profile dashboard and profile editing. Matching, chat, verification, listings and payments are **not built yet** (see [Roadmap](#roadmap)). Docs: [`apps/api/README.md`](apps/api/README.md) (API) · [`apps/web/README.md`](apps/web/README.md) (frontend).
 
 ---
 
@@ -15,11 +15,11 @@ Launching first in **Mumbai**: Andheri, Powai, Bandra, Thane and Navi Mumbai.
 | Layer | Technology |
 |---|---|
 | Frontend | Next.js 16 (App Router, Turbopack, Cache Components) · React 19 · TypeScript · Tailwind CSS v4 · shadcn/ui (Radix) · Lucide · Motion (Framer Motion) |
-| Backend | Node.js · Express 5 · TypeScript (ESM) · zod · pino |
-| Database | MySQL 8 · Sequelize 6 (`mysql2`) |
-| Planned | Redis · Socket.IO · JWT auth · Razorpay · S3/Cloudinary |
+| Backend | Node.js · Express 5 · TypeScript (ESM) · zod · pino · JWT (jsonwebtoken) · bcrypt · express-rate-limit |
+| Database | MySQL 8.0.17+ · Sequelize 6 (`mysql2`) · Umzug migrations |
+| Planned | Redis · Socket.IO · Razorpay · S3/Cloudinary |
 | Hosting | Vercel (web) · Render (API) · managed MySQL |
-| Tooling | npm workspaces · ESLint 9 (flat config) · tsx |
+| Tooling | npm workspaces · ESLint 9 (flat config) · tsx · Vitest + Supertest |
 
 Architecture: a **modular monolith** (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
 
@@ -28,40 +28,39 @@ Architecture: a **modular monolith** (see [docs/ARCHITECTURE.md](docs/ARCHITECTU
 ```
 roomiematch/
 ├── apps/
-│   ├── web/                       # Next.js frontend
-│   │   ├── public/avatars/        # Illustrated (fictional) demo avatars
+│   ├── web/                       # Next.js frontend (see apps/web/README.md)
+│   │   ├── e2e/                   # Playwright end-to-end tests (real stack)
 │   │   └── src/
-│   │       ├── app/               # Routes: /, /about, /contact, /privacy, /terms, /login, /get-started
-│   │       ├── components/
-│   │       │   ├── ui/            # shadcn/ui primitives (themed)
-│   │       │   ├── layout/        # Header, mobile nav, footer, page shells
-│   │       │   ├── landing/       # Landing page sections
-│   │       │   ├── roommate/      # Roommate card, compatibility ring, tags
-│   │       │   └── motion/        # Shared FadeIn animation
-│   │       ├── data/              # Demo profiles, FAQ, landing copy
-│   │       ├── hooks/             # (Phase 2+)
-│   │       ├── lib/               # site-config, formatters, utils
-│   │       ├── styles/            # (reserved — tokens live in app/globals.css)
-│   │       └── types/             # Domain types
-│   └── api/                       # Express backend
-│       └── src/
-│           ├── config/            # env (zod-validated), logger (pino)
-│           ├── database/          # Sequelize instance + connection helpers
-│           ├── middlewares/       # request-id, not-found, error-handler
-│           ├── modules/health/    # Phase 1 module (routes + controller)
-│           ├── routes/            # /api router, /api/v1 router
-│           ├── utils/             # AppError, response envelope helpers
-│           ├── models/ controllers/ services/ validators/   # shared, cross-module (Phase 2+)
-│           ├── app.ts             # Express app factory
-│           └── server.ts          # Boot + graceful shutdown
+│   │       ├── app/               # (auth) login/register, (app) onboarding/profile, marketing pages
+│   │       ├── components/        # ui, forms, auth, onboarding, profile, providers, landing, layout
+│   │       ├── services/          # typed API calls (auth, profile, lifestyle)
+│   │       ├── lib/api/           # fetch client: envelope, errors, token refresh
+│   │       ├── schemas/           # zod: API responses + form validation
+│   │       ├── store/             # Zustand: in-memory auth, onboarding draft
+│   │       ├── hooks/ constants/ types/ data/
+│   │       └── test/              # MSW mocks (tests only)
+│   └── api/                       # Express backend (see apps/api/README.md)
+│       ├── src/
+│       │   ├── config/            # env (zod-validated), logger (pino), supported locations
+│       │   ├── constants/         # allowed lifestyle/profile enum values
+│       │   ├── database/          # Sequelize, Umzug migrator + CLI, migrations/, seeders/
+│       │   ├── models/            # User, UserProfile, UserLocation, LifestyleProfile, LifestylePreference, RefreshToken
+│       │   ├── middlewares/       # auth, validate, rate-limit, origin-check, error-handler, …
+│       │   ├── modules/           # auth/, profile/, lifestyle/, health/ (routes · controller · service · validator)
+│       │   ├── routes/            # /api router, /api/v1 router
+│       │   ├── utils/             # AppError, response helpers, jwt, password, phone
+│       │   ├── app.ts             # Express app factory
+│       │   └── server.ts          # Boot + graceful shutdown
+│       ├── tests/                 # Vitest + Supertest API tests
+│       └── postman/               # Postman collection
 ├── docs/
 │   ├── PRD.md                     # Product requirements, personas, roles, metrics
-│   ├── USER_JOURNEY.md            # 14-step journey, Phase 1 vs planned
+│   ├── USER_JOURNEY.md            # 14-step journey with implementation status
 │   ├── ARCHITECTURE.md            # System design, modules, deployment
 │   ├── DATABASE_DESIGN.md         # Table specs + Mermaid ER diagram
-│   ├── API_CONVENTIONS.md         # Envelope, errors, pagination, auth plan
+│   ├── API_CONVENTIONS.md         # Envelope, errors, auth, rate limits, pagination
 │   ├── DESIGN_SYSTEM.md           # Tokens, typography, components, a11y
-│   └── schema.sql                 # Reference MySQL DDL (18 tables + seed)
+│   └── schema.sql                 # Future-phase table designs (Phase 2 tables live in migrations)
 ├── package.json                   # npm workspaces + root scripts
 ├── .nvmrc  .editorconfig  .gitignore
 └── README.md
@@ -95,7 +94,8 @@ cp apps/api/.env.example apps/api/.env
 | Variable | Example | Purpose |
 |---|---|---|
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` | Canonical URL for metadata, sitemap, OG |
-| `NEXT_PUBLIC_API_URL` | `http://localhost:4000/api` | API base URL (used from Phase 2) |
+| `NEXT_PUBLIC_API_URL` | `/api` | Browser API base. `/api` goes through the same-origin proxy (recommended). |
+| `BACKEND_URL` | `http://localhost:4000` | Where Next.js proxies `/api/*` (read at dev start / build time) |
 
 **`apps/api/.env`**
 
@@ -127,12 +127,17 @@ CREATE DATABASE roomiematch CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 CREATE USER 'roomiematch'@'localhost' IDENTIFIED BY 'choose-a-strong-password';
 GRANT ALL PRIVILEGES ON roomiematch.* TO 'roomiematch'@'localhost';
 SQL
-
-# 2. (Optional) Load the Phase 1 reference schema to explore it
-mysql -u roomiematch -p roomiematch < docs/schema.sql
 ```
 
-Phase 1 does **not** create Sequelize models or migrations; `docs/schema.sql` is a reference design. Phase 2 will introduce versioned migrations as the source of truth.
+Then create the tables with migrations (the source of truth) and, optionally, fictional demo users:
+
+```bash
+cp apps/api/.env.example apps/api/.env   # set DB_* and JWT_ACCESS_SECRET
+npm run db:migrate -w apps/api
+npm run db:seed -w apps/api              # optional: 6 *.demo@example.com users, password DemoPass123
+```
+
+`docs/schema.sql` contains only the design of future-phase tables and can be loaded **after** migrating (throwaway databases only). For tests, also create `roomiematch_test`; see [`apps/api/README.md`](apps/api/README.md#database) for every database command.
 
 ## Running the project
 
@@ -169,6 +174,10 @@ Run from the repository root:
 | `npm run dev:api` | API with `tsx watch` on port 4000 (loads `apps/api/.env` if present) |
 | `npm run lint` | ESLint for web and API |
 | `npm run typecheck` | `tsc --noEmit` for web (after `next typegen`) and API |
+| `npm run test:api` | API test suite (needs a `_test` MySQL database; see `apps/api/.env.test.example`) |
+| `npm run test:web` | Web unit + component tests (Vitest) |
+| `npm run test:e2e -w apps/web` | Playwright e2e against a running web + API (see `apps/web/README.md`) |
+| `npm run db:migrate -w apps/api` | Apply database migrations (`db:migrate:undo`, `db:migrate:status`, `db:seed`, `db:seed:undo` also available) |
 | `npm run build` | Production builds of API (`dist/`) and web (`.next/`) |
 | `npm run build:web` / `npm run build:api` | Build one app |
 | `npm start -w apps/web` | Serve the production web build |
@@ -198,7 +207,8 @@ Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#11-deployment).
 | Phase | Scope |
 |---|---|
 | **1 ✅** | Docs, DB design, design system, landing page, API foundation |
-| 2 | Phone OTP auth (JWT), profiles, lifestyle profile & preferences, photo uploads, migrations |
+| **2A ✅** | Backend: email/password auth (JWT + rotating refresh tokens), profiles, lifestyle questionnaire & preferences, completion tracking, migrations, tests |
+| **2B ✅** | Frontend: signup/login, 7-step onboarding, profile dashboard and editing, wired to the API; unit, component and e2e tests |
 | 3 | Discovery feed, compatibility scoring, like/pass, matches, report & block, admin moderation, Redis |
 | 4 | Real-time chat (Socket.IO), notifications |
 | 5 | ID verification partner, meeting scheduler, post-meeting decisions |
