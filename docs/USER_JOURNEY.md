@@ -9,6 +9,7 @@ This document maps the end-to-end journey from first visit to deciding whether t
 | ✅ **Phase 1** | Implemented and working now |
 | 🟡 **Placeholder** | Page exists in Phase 1 but shows an honest "coming soon" state |
 | ✅ **Phase 2** | Implemented end-to-end: API (2A) + screens (2B), covered by API and Playwright tests |
+| 🔧 **API ready (3A)** | Backend implemented and tested (Phase 3A); screens come in Phase 3B |
 | ⏳ **Planned** | Designed, not built — target phase shown |
 
 ## Journey overview
@@ -52,9 +53,9 @@ flowchart LR
 | 4 | **Register** | Enters name, email, optional mobile number and password; agrees to terms & privacy. | `POST /api/v1/auth/register` creates the `users` row and an empty profile, returns an access token and sets the refresh cookie. `/register` and `/login` screens; session restored from the httpOnly cookie on reload. Phone OTP comes later. | ✅ Phase 2 |
 | 5 | **Complete profile** | Adds age, gender, occupation, company, bio, food preference, room requirement, budget, preferred localities, move-in date. | `POST /api/v1/profile` / `PUT /profile/me` save `user_profiles` + `user_locations`; Onboarding steps 1–2 at `/onboarding`; edit later at `/profile/edit`. | ✅ Phase 2 |
 | 6 | **Enter lifestyle preferences** | Describes own habits, then what they want in a roommate and how much each matters. | `POST /api/v1/lifestyle` and `POST /lifestyle/preferences` save answers plus importance levels and non-negotiable flags; completion reaches 100%. Onboarding steps 3–7; edit at `/profile/lifestyle`. | ✅ Phase 2 |
-| 7 | **Platform discovers compatible people** | Opens the discovery feed. | Filters by city/locality, budget overlap and **mutual non-negotiables**, then ranks by weighted compatibility; caches feed in Redis. | ⏳ Phase 3 |
-| 8 | **Like or pass** | Swipes / taps like or pass on each card; can open a compatibility breakdown. | Writes `user_likes` (idempotent per pair). | ⏳ Phase 3 |
-| 9 | **Both users match** | Gets a "It's a lifestyle match" moment. | On mutual like, creates exactly one `matches` row (ordered pair) and a `chat_rooms` row; sends notification. | ⏳ Phase 3 |
+| 7 | **Platform discovers compatible people** | Opens the discovery feed. | `GET /api/v1/discovery`: filters by city + shared locality, budget overlap and **non-negotiables in both directions**, then ranks by weighted compatibility with an explanation ([MATCHING.md](MATCHING.md)). Computed per request; Redis caching is a later optimisation. | 🔧 API ready (3A) |
+| 8 | **Like or pass** | Swipes / taps like or pass on each card; can open a compatibility breakdown. | `POST /api/v1/discovery/action` writes `user_likes` (idempotent per pair); `GET /discovery/profiles/:id` shows the breakdown; users can save profiles and block. | 🔧 API ready (3A) |
+| 9 | **Both users match** | Gets a "It's a lifestyle match" moment. | On mutual like, creates exactly one `matches` row (ordered pair, row-locked transaction) with a snapshot score; `GET /matches`, unmatch. Chat room and notification come with Phase 4. | 🔧 API ready (3A) |
 | 10 | **Users chat** | Messages the match; discusses rent split, house rules, move-in timing. | Real-time delivery via Socket.IO; persisted in `chat_messages`; report/block available in chat. | ⏳ Phase 4 |
 | 11 | **Users verify identities** | Verifies phone (at signup) and optionally government ID + selfie. | Phone OTP verification and ID verification via a regulated partner (only status and masked reference stored in `verifications`). | ⏳ Later phase (phone) / Phase 5 (ID) |
 | 12 | **Schedule a meeting** | Proposes a video call or a meetup in a public place. | `meeting_schedules` row with status flow `proposed → accepted → completed`; safety tips + "share plan with a friend". | ⏳ Phase 5 |

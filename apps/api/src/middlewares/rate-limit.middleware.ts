@@ -23,6 +23,16 @@ export const authRateLimiter = rateLimit({
   handler: tooMany("Too many requests. Please try again later."),
 });
 
+/** Like/pass, save and block actions, per authenticated user. Mount after requireAuth. */
+export const discoveryActionLimiter = rateLimit({
+  windowMs: WINDOW_MS,
+  limit: env.DISCOVERY_ACTION_RATE_LIMIT_MAX,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  keyGenerator: (req) => `user:${req.auth?.userId ?? ipKeyGenerator(req.ip ?? "unknown")}`,
+  handler: tooMany("You're going a little fast. Please try again in a few minutes."),
+});
+
 /** Failed logins, per IP + email. Successful logins don't count. */
 export const loginRateLimiter = rateLimit({
   windowMs: WINDOW_MS,

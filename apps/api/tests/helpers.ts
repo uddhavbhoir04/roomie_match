@@ -80,3 +80,68 @@ export function expectNoSecrets(body: unknown) {
   expect(json).not.toMatch(/password/i);
   expect(json).not.toMatch(/\$2[aby]\$/);
 }
+
+/* ------------------------------------------------------------------ */
+/* Phase 3: fully onboarded users                                      */
+/* ------------------------------------------------------------------ */
+
+type Pref = { preferenceKey: string; preferenceValue: unknown; importanceLevel?: string; isNonNegotiable?: boolean };
+
+/** Three flexible, non-binding preferences (completion needs at least three). */
+export const relaxedPreferences = (): Pref[] => [
+  { preferenceKey: "temperature_preference", preferenceValue: ["cool", "moderate", "warm", "no_preference"], importanceLevel: "flexible" },
+  { preferenceKey: "roommate_gender", preferenceValue: "any", importanceLevel: "flexible" },
+  { preferenceKey: "roommate_age_range", preferenceValue: { min: 18, max: 99 }, importanceLevel: "flexible" },
+];
+
+export interface OnboardedUser {
+  token: string;
+  publicId: string;
+  id: number;
+  email: string;
+  phone: string;
+}
+
+/**
+ * Registers a user and completes profile, lifestyle and preferences (100%).
+ * `preferences` are added on top of the relaxed defaults (same key replaces the default).
+ */
+export async function onboardedUser(
+  o: {
+    profile?: Record<string, unknown>;
+    lifestyle?: Record<string, unknown>;
+    preferences?: Pref[];
+    fullName?: string;
+  } = {},
+): Promise<OnboardedUser> {
+  const { token, user, payload } = await registerUser(o.fullName ? { fullName: o.fullName } : {});
+  const auth = bearer(token);
+
+  const profile = await api().post("/api/v1/profile").set(auth).send({ ...validProfile(), ...o.profile });
+  expect(profile.status, JSON.stringify(profile.body)).toBeLessThan(300);
+  const lifestyle = await api().post("/api/v1/lifestyle").set(auth).send({ ...validLifestyle(), hobbies: ["reading", "cooking"], ...o.lifestyle });
+  expect(lifestyle.status, JSON.stringify(lifestyle.body)).toBeLessThan(300);
+
+  const byKey = new Map(relaxedPreferences().map((p) => [p.preferenceKey, p]));
+  for (const p of o.preferences ?? []) byKey.set(p.preferenceKey, p);
+  const prefs = await api().post("/api/v1/lifestyle/preferences").set(auth).send({ preferences: [...byKey.values()] });
+  expect(prefs.status, JSON.stringify(prefs.body)).toBe(200);
+
+  const completion = await api().get("/api/v1/profile/completion").set(auth);
+  expect(completion.body.data.completionPercentage).toBe(100);
+
+  const { User } = await import("../src/models/index.js");
+  const row = await User.findOne({ where: { publicId: user.id }, attributes: ["id"] });
+  return { token, publicId: user.id, id: Number(row!.id), email: payload.email, phone: payload.phone };
+}
+
+export const discover = (u: OnboardedUser, query = "") => api().get(`/api/v1/discovery${query}`).set(bearer(u.token));
+
+export const act = (u: OnboardedUser, target: OnboardedUser | string, action: "LIKE" | "PASS") =>
+  api()
+    .post("/api/v1/discovery/action")
+    .set(bearer(u.token))
+    .send({ targetUserId: typeof target === "string" ? target : target.publicId, action });
+
+export const discoveredIds = (res: { body: { data: { profiles: Array<{ userId: string }> } } }) =>
+  res.body.data.profiles.map((p) => p.userId);

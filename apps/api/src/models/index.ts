@@ -2,8 +2,13 @@ import { sequelize } from "../database/sequelize.js";
 
 import { LifestylePreference } from "./lifestyle-preference.js";
 import { LifestyleProfile } from "./lifestyle-profile.js";
+import { canonicalPair, Match } from "./match.js";
+import { ProfileView } from "./profile-view.js";
 import { RefreshToken } from "./refresh-token.js";
+import { SavedProfile } from "./saved-profile.js";
 import { User } from "./user.js";
+import { UserBlock } from "./user-block.js";
+import { UserLike } from "./user-like.js";
 import { UserLocation } from "./user-location.js";
 import { UserProfile } from "./user-profile.js";
 
@@ -13,6 +18,11 @@ UserLocation.initModel(sequelize);
 LifestyleProfile.initModel(sequelize);
 LifestylePreference.initModel(sequelize);
 RefreshToken.initModel(sequelize);
+UserLike.initModel(sequelize);
+Match.initModel(sequelize);
+SavedProfile.initModel(sequelize);
+UserBlock.initModel(sequelize);
+ProfileView.initModel(sequelize);
 
 User.hasOne(UserProfile, { foreignKey: "userId", as: "profile", onDelete: "CASCADE" });
 UserProfile.belongsTo(User, { foreignKey: "userId", as: "user" });
@@ -29,4 +39,20 @@ LifestylePreference.belongsTo(User, { foreignKey: "userId", as: "user" });
 User.hasMany(RefreshToken, { foreignKey: "userId", as: "refreshTokens", onDelete: "CASCADE" });
 RefreshToken.belongsTo(User, { foreignKey: "userId", as: "user" });
 
-export { sequelize, User, UserProfile, UserLocation, LifestyleProfile, LifestylePreference, RefreshToken };
+// Phase 3 tables are queried by id (no eager-loading associations needed); FKs live in the migrations.
+
+export {
+  canonicalPair,
+  sequelize,
+  User,
+  UserProfile,
+  UserLocation,
+  LifestyleProfile,
+  LifestylePreference,
+  RefreshToken,
+  UserLike,
+  Match,
+  SavedProfile,
+  UserBlock,
+  ProfileView,
+};

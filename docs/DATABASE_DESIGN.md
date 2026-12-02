@@ -5,9 +5,10 @@
 | Scope | Source of truth | Status |
 |---|---|---|
 | Phase 2 tables: `users`, `user_profiles`, `user_locations`, `lifestyle_profiles`, `lifestyle_preferences`, `refresh_tokens` | Versioned migrations in [`apps/api/src/database/migrations`](../apps/api/src/database/migrations) | ✅ Implemented, migrated, tested |
-| Phase 3–7 tables: listings, likes, matches, chat, verification, meetings, reports, subscriptions, payments | [`docs/schema.sql`](./schema.sql) (design only) | ⏳ Each becomes a migration when its phase starts |
+| Phase 3A tables: `user_likes`, `matches`, `user_saved_profiles`, `user_blocks`, `user_profile_views` | Migrations `20261202000100`–`20261202000400` | ✅ Implemented, migrated, tested |
+| Phase 4–7 tables: listings, chat, verification, meetings, reports, subscriptions, payments | [`docs/schema.sql`](./schema.sql) (design only) | ⏳ Each becomes a migration when its phase starts |
 
-`schema.sql` has been validated by loading it on top of a freshly migrated database (19 tables in total, including the two migration-tracking tables).
+`schema.sql` is validated by loading it on top of a freshly migrated database.
 
 ---
 
@@ -23,7 +24,7 @@
 | Soft delete (`deleted_at`) on `users` (later `room_listings`, `chat_messages`) | Recoverability and moderation evidence. Profile data hangs off the user row. |
 | Timestamps on every table (`created_at`, `updated_at`) in **UTC** | Sequelize `underscored: true` maps them to `createdAt` / `updatedAt`. |
 | **Money:** budgets and rents in **whole rupees** (`INT UNSIGNED`); payments (Phase 7) in **integer paise** | Rents are quoted in rupees; payment gateways work in paise. No floating point anywhere. |
-| FK delete rules | User-owned data (profile, location, lifestyle, preferences, refresh tokens) **cascades** with the user. Future interaction/audit data (likes, matches, messages, reports, payments) is **restricted**; accounts are soft-deleted and anonymised instead. |
+| FK delete rules | The app never hard-deletes users; accounts are **soft-deleted** (`deleted_at`) and every query skips them. A hard delete only happens for an explicit data-erasure request, so user-owned data cascades with the user: profile, location, lifestyle, preferences, refresh tokens, and (Phase 3A) likes, matches, saved profiles, blocks and profile views. *Change from the Phase 1 design, which had likes/matches as RESTRICT.* Messages, reports and payments (later phases) stay **restricted** as moderation and financial evidence, so an erasure request has to anonymise them first. |
 | `CHECK` constraints for invariants | Age 18–99, `budget_min ≤ budget_max`, completion ≤ 100, JSON arrays, coordinate ranges; later: no self-likes, ordered match pairs, refunds ≤ amount. |
 | Secrets never stored in plain text | bcrypt `password_hash`; refresh tokens stored as SHA-256 hashes. |
 | **No identity documents as profile fields** | See [§5 Sensitive data](#5-sensitive-data-handling). |
@@ -38,10 +39,13 @@ erDiagram
   USERS ||--o{ LIFESTYLE_PREFERENCES : "wants in roommate"
   USERS ||--o{ REFRESH_TOKENS : "has sessions"
 
-  USERS ||--o{ USER_LIKES : "likes (liker)"
-  USERS ||--o{ USER_LIKES : "is liked"
-  USERS ||--o{ MATCHES : "user_low"
-  USERS ||--o{ MATCHES : "user_high"
+  USERS ||--o{ USER_LIKES : "likes (from)"
+  USERS ||--o{ USER_LIKES : "is liked (to)"
+  USERS ||--o{ MATCHES : "user_one (smaller id)"
+  USERS ||--o{ MATCHES : "user_two (larger id)"
+  USERS ||--o{ USER_SAVED_PROFILES : saves
+  USERS ||--o{ USER_BLOCKS : blocks
+  USERS ||--o{ USER_PROFILE_VIEWS : views
   MATCHES ||--o| CHAT_ROOMS : opens
   CHAT_ROOMS ||--o{ CHAT_MESSAGES : contains
   USERS ||--o{ CHAT_MESSAGES : sends
@@ -140,15 +144,33 @@ erDiagram
   }
   USER_LIKES {
     bigint id PK
-    bigint liker_user_id FK
-    bigint liked_user_id FK
+    bigint from_user_id FK
+    bigint to_user_id FK
     enum action
   }
   MATCHES {
     bigint id PK
-    bigint user_low_id FK
-    bigint user_high_id FK
+    char public_id UK
+    bigint user_one_id FK
+    bigint user_two_id FK
+    tinyint compatibility_score_at_match
     enum status
+  }
+  USER_SAVED_PROFILES {
+    bigint id PK
+    bigint user_id FK
+    bigint saved_user_id FK
+  }
+  USER_BLOCKS {
+    bigint id PK
+    bigint blocker_user_id FK
+    bigint blocked_user_id FK
+  }
+  USER_PROFILE_VIEWS {
+    bigint id PK
+    bigint viewer_user_id FK
+    bigint viewed_user_id FK
+    int view_count
   }
   CHAT_ROOMS {
     bigint id PK
@@ -327,7 +349,7 @@ ENUM columns sort by definition order, so `ORDER BY preference_key` returns ques
 Indexes: `uq_refresh_tokens_hash`, `idx_refresh_tokens_family`, `idx_refresh_tokens_user (user_id, revoked_at)`, `idx_refresh_tokens_expires` (for a future cleanup job).
 Reuse of a revoked token revokes every token in its family.
 
-### Phase 3–7 (design only: `docs/schema.sql`)
+### Phase 3A (implemented) and Phases 4–7 (design only: `docs/schema.sql`)
 
 ### 4.7 `room_listings` *(future: Phase 6)*
 
@@ -371,32 +393,49 @@ Indexes: `uq_room_listings_public_id`, **`idx_room_listings_search (status, city
 
 Indexes: `uq_listing_images_key (storage_key)`, `idx_listing_images_order (listing_id, sort_order)`.
 
-### 4.9 `user_likes`
+### 4.9 `user_likes` *(Phase 3A, implemented)*
 
 | Column | Type | Key | Null | Default |
 |---|---|---|---|---|
 | id | BIGINT UNSIGNED AUTO_INCREMENT | PK | ✗ | |
-| liker_user_id | BIGINT UNSIGNED | FK → users.id | ✗ | |
-| liked_user_id | BIGINT UNSIGNED | FK → users.id | ✗ | |
+| from_user_id | BIGINT UNSIGNED | FK → users.id (CASCADE) | ✗ | |
+| to_user_id | BIGINT UNSIGNED | FK → users.id (CASCADE) | ✗ | |
 | action | ENUM('like','pass') | | ✗ | |
 
-Indexes: `uq_user_likes_pair (liker_user_id, liked_user_id)` (idempotent swipes; also excludes already-seen candidates), `idx_user_likes_incoming (liked_user_id, action, created_at)` ("who liked me").
-Constraint: `CHECK (liker_user_id <> liked_user_id)`.
+- **Indexes:**
+  - `uq_user_likes_pair (from_user_id, to_user_id)`: one row per pair holding the latest decision. It makes repeated actions idempotent, and discovery uses it to exclude people already seen.
+  - `idx_user_likes_incoming (to_user_id, action)`: likes received.
+- **Constraint:** `CHECK (from_user_id <> to_user_id)`.
 
-### 4.10 `matches`
+### 4.10 `matches` *(Phase 3A, implemented)*
 
 | Column | Type | Key | Null | Default | Notes |
 |---|---|---|---|---|---|
-| id | BIGINT UNSIGNED AUTO_INCREMENT | PK | ✗ | | |
-| user_low_id | BIGINT UNSIGNED | FK → users.id | ✗ | | Smaller user id |
-| user_high_id | BIGINT UNSIGNED | FK → users.id | ✗ | | Larger user id |
+| id | BIGINT UNSIGNED AUTO_INCREMENT | PK | ✗ | | Internal only |
+| public_id | CHAR(36) | UK | ✗ | UUID (app) | Exposed by the API as `matchId` |
+| user_one_id | BIGINT UNSIGNED | FK → users.id (CASCADE) | ✗ | | Smaller user id |
+| user_two_id | BIGINT UNSIGNED | FK → users.id (CASCADE) | ✗ | | Larger user id |
+| compatibility_score_at_match | TINYINT UNSIGNED | | ✗ | | Server-computed snapshot, 0–100 |
 | status | ENUM('active','unmatched','blocked') | | ✗ | 'active' | |
-| compatibility_score | TINYINT UNSIGNED | | ✓ | NULL | Snapshot 0–100 |
 | matched_at | DATETIME | | ✗ | CURRENT_TIMESTAMP | |
-| ended_at | DATETIME | | ✓ | NULL | |
-| ended_by_user_id | BIGINT UNSIGNED | FK → users.id | ✓ | NULL | |
+| ended_at | DATETIME | | ✓ | NULL | Set on unmatch or block |
+| ended_by_user_id | BIGINT UNSIGNED | FK → users.id (SET NULL) | ✓ | NULL | |
 
-Indexes: **`uq_matches_pair (user_low_id, user_high_id)`** + `CHECK (user_low_id < user_high_id)` — storing the pair in canonical order makes duplicate matches impossible even under concurrent mutual likes. `idx_matches_low_status`, `idx_matches_high_status` for "my matches".
+- **Indexes:**
+  - **`uq_matches_pair (user_one_id, user_two_id)`** together with `CHECK (user_one_id < user_two_id)`. Storing the pair in canonical order makes a duplicate match impossible.
+  - `idx_matches_one_status` and `idx_matches_two_status` serve "my matches".
+- **Concurrency:** the like/pass transaction also locks both users' rows (`SELECT … FOR UPDATE`, lower id first). Simultaneous mutual likes are therefore serialised and never miss the match.
+- **Rows are never deleted:** unmatching or blocking changes `status`, so Phase 4 chat rows stay intact.
+
+### 4.10a `user_saved_profiles`, `user_blocks`, `user_profile_views` *(Phase 3A, implemented)*
+
+| Table | Columns | Keys |
+|---|---|---|
+| `user_saved_profiles` | `user_id`, `saved_user_id` | `UNIQUE (user_id, saved_user_id)`, `KEY (saved_user_id)`, `CHECK` not self |
+| `user_blocks` | `blocker_user_id`, `blocked_user_id` | `UNIQUE (blocker_user_id, blocked_user_id)`, `KEY (blocked_user_id)`, `CHECK` not self. Every Phase 3A query checks blocks **in both directions**. |
+| `user_profile_views` | `viewer_user_id`, `viewed_user_id`, `view_count`, `first_viewed_at`, `last_viewed_at` | `UNIQUE (viewer_user_id, viewed_user_id)`: an upsert bumps `view_count`, so repeat views don't inflate counts. `KEY (viewed_user_id)` |
+
+All FKs cascade from `users`.
 
 ### 4.11 `chat_rooms`
 
@@ -545,20 +584,20 @@ Additional rules: least-privilege DB users per environment, TLS for all DB conne
 | Login by email | `users.uq_users_email` |
 | Resolve JWT subject | `users.uq_users_public_id` |
 | Refresh-token lookup | `refresh_tokens.uq_refresh_tokens_hash` |
-| Candidates who want a locality *(Phase 3)* | `user_locations.idx_user_locations_localities` (`MEMBER OF` / `JSON_OVERLAPS`) |
-| Budget overlap (`a.min <= b.max AND b.min <= a.max`) *(Phase 3)* | `user_profiles.idx_user_profiles_budget` |
+| Candidates who want a locality *(Phase 3A)* | `user_locations.idx_user_locations_localities` (`MEMBER OF` / `JSON_OVERLAPS`) |
+| Budget overlap (`a.min <= b.max AND b.min <= a.max`) *(Phase 3A)* | `user_profiles.idx_user_profiles_budget` |
 | Non-negotiable smoking/drinking filter *(Phase 3)* | `lifestyle_profiles.idx_lifestyle_smoking_drinking` |
 | Users with a non-negotiable on key X *(Phase 3)* | `lifestyle_preferences.idx_lifestyle_preferences_key_nonneg` |
-| Exclude already-swiped candidates *(Phase 3)* | `user_likes.uq_user_likes_pair` (anti-join) |
-| "Who liked me" | `user_likes.idx_user_likes_incoming` |
-| My matches | `matches.idx_matches_low_status` ∪ `idx_matches_high_status` |
+| Exclude already-swiped candidates *(Phase 3A)* | `user_likes.uq_user_likes_pair` (anti-join) |
+| Exclude blocked users, both directions *(Phase 3A)* | `user_blocks.uq_user_blocks_pair` + `idx_user_blocks_blocked` |
+| Likes received *(Phase 3A)* | `user_likes.idx_user_likes_incoming` |
+| My matches *(Phase 3A)* | `matches.idx_matches_one_status` ∪ `idx_matches_two_status` |
 | Chat history (keyset) | `chat_messages.idx_chat_messages_room_cursor` |
 | Listing search by area and rent | `room_listings.idx_room_listings_search (status, city, locality, monthly_rent)` |
 | Moderation queues | `user_reports.idx_user_reports_queue`, `verifications.idx_verifications_queue` |
 
 ## 7. Intentionally deferred
 
-- `user_blocks` (blocker, blocked): added with report and block in Phase 3.
 - `notifications`, `devices` (push tokens): Phase 4.
 - `audit_logs` for admin actions: Phase 3.
 - Email verification and password-reset token tables: when those flows are built.
@@ -568,7 +607,7 @@ Additional rules: least-privilege DB users per environment, TLS for all DB conne
 
 ```bash
 cd apps/api
-npm run db:migrate          # Phase 2 tables (source of truth)
+npm run db:migrate          # Phase 2 + 3A tables (source of truth)
 npm run db:seed             # optional fictional demo users
 # optional: explore the future-phase design on top (throwaway database only)
 mysql -u roomiematch -p roomiematch < ../../docs/schema.sql

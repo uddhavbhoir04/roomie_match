@@ -2,12 +2,16 @@
 
 Express 5 + TypeScript + Sequelize 6 + MySQL 8 backend for RoomieMatch.
 
-**Phase 2A scope:** registration, login, JWT authentication with refresh-token rotation, profile management, lifestyle questionnaire, roommate preferences and profile-completion tracking. Matching, chat, verification and payments come in later phases.
+**Phase 2A:** registration, login, JWT authentication with refresh-token rotation, profile management, lifestyle questionnaire, roommate preferences and profile-completion tracking.
+
+**Phase 3A:** roommate discovery, bidirectional compatibility scoring with hard constraints, like/pass, mutual matches, unmatching, saved profiles, blocking and discovery stats. The matching formula is documented in [`docs/MATCHING.md`](../../docs/MATCHING.md).
+
+Chat, verification, listings and payments come in later phases.
 
 - [Stack & structure](#stack--structure)
 - [Setup](#setup) · [Database](#database) · [Running](#running) · [Testing](#testing)
 - [Authentication](#authentication) · [Response format](#response-format)
-- [Endpoints](#endpoints) · [Reference values](#reference-values)
+- [Endpoints](#endpoints) · [Discovery & matching](#discovery--matching-phase-3a) · [Reference values](#reference-values)
 - [Postman collection](#postman-collection) · [Notes for frontend developers](#notes-for-frontend-developers)
 
 ---
@@ -36,16 +40,23 @@ apps/api/
 │   │   ├── migrator.ts · cli.ts    # Umzug runners + CLI
 │   │   ├── migrations/             # one file per table + ordered index.ts
 │   │   └── seeders/                # fictional demo users
-│   ├── models/                     # User, UserProfile, UserLocation, LifestyleProfile, LifestylePreference, RefreshToken
+│   ├── models/                     # User, UserProfile, UserLocation, LifestyleProfile, LifestylePreference, RefreshToken,
+│   │                               # UserLike, Match, SavedProfile, UserBlock, ProfileView
 │   ├── middlewares/                # auth, validate, rate-limit, origin-check, error-handler, not-found, request-id
 │   ├── modules/
 │   │   ├── auth/                   # routes · controller · service · validator · token.service · cookies · serializer
 │   │   ├── profile/                # … + completion.ts (pure scoring) + completion.service.ts
 │   │   ├── lifestyle/              # questionnaire + preferences
+│   │   ├── matching/               # scoring engine (pure): config · scoring · hard-constraints · similarity,
+│   │   │                           # plus subjects.repository (DB loading, discovery prefilter) and matching.service
+│   │   ├── discovery/              # GET /discovery, profile detail, like/pass, stats
+│   │   ├── matches/                # list, detail, unmatch
+│   │   ├── saved-profiles/
+│   │   ├── blocks/
 │   │   └── health/
 │   ├── routes/index.ts             # /api/health, /api/v1/*
-│   └── utils/                      # AppError, response helpers, jwt, password, phone, zod errors
-├── tests/                          # auth / profile / lifestyle suites + helpers
+│   └── utils/                      # AppError, response helpers, jwt, password, phone, zod errors, pagination
+├── tests/                          # auth / profile / lifestyle / scoring / discovery / matching-actions + helpers
 ├── postman/                        # Postman collection
 ├── .env.example · .env.test.example
 └── vitest.config.ts
@@ -88,6 +99,8 @@ Full list:
 | `COOKIE_DOMAIN` | — | Optional cookie domain |
 | `LOGIN_RATE_LIMIT_MAX` | `5` | Failed logins per IP + email per 15 min |
 | `AUTH_RATE_LIMIT_MAX` | `50` | Requests to `/auth/*` per IP per 15 min |
+| `DISCOVERY_ACTION_RATE_LIMIT_MAX` | `300` | Like/pass, save-profile and block actions per user per 15 min |
+| `DISCOVERY_CANDIDATE_POOL` | `500` | Max candidates scored per `GET /discovery` request (10–5000) |
 | `SEED_USER_PASSWORD` | `DemoPass123` | Password of the demo accounts created by the seeder |
 
 The process refuses to start if the environment is invalid and prints what's wrong.
@@ -136,6 +149,11 @@ All demo accounts use `SEED_USER_PASSWORD` (default `DemoPass123`). Seeders are 
 | `lifestyle_profiles` | 1:1 questionnaire answers (sleep/wake time, cleaning, smoking, drinking, work mode, guests, parties, noise, pets, privacy, temperature, hobbies) |
 | `lifestyle_preferences` | What the user wants in a roommate: `preference_key`, JSON `preference_value`, `importance_level`, `is_non_negotiable`; unique per (user, key) |
 | `refresh_tokens` | SHA-256 hashes of refresh tokens, grouped into session families for rotation and reuse detection |
+| `user_likes` | Phase 3A. Latest LIKE/PASS decision per (`from_user_id`, `to_user_id`); unique pair, `CHECK` not self, index on incoming likes |
+| `matches` | Phase 3A. Mutual match with a `public_id` UUID (the API's `matchId`), stored in canonical order (`user_one_id < user_two_id`, `CHECK`), unique pair, `compatibility_score_at_match`, `status` (`active` / `unmatched` / `blocked`), `ended_at`, `ended_by_user_id`. Never deleted |
+| `user_saved_profiles` | Phase 3A. Bookmarks; unique (`user_id`, `saved_user_id`) |
+| `user_blocks` | Phase 3A. Unique (`blocker_user_id`, `blocked_user_id`); respected in both directions everywhere |
+| `user_profile_views` | Phase 3A. One row per (viewer, viewed) with `view_count`, so repeat views don't inflate counts |
 
 **Money:** budgets are stored as **whole rupees per month** in `INT UNSIGNED` columns (`budget_min ≤ budget_max` is enforced by a CHECK constraint and by validation). Payment amounts in later phases will use integer paise in their own tables.
 
@@ -169,7 +187,14 @@ npm test                         # or: npm run test:watch
 
 Safety: the suite refuses to start unless `DB_NAME` ends with `_test`. Test runs use bcrypt cost 4 and relaxed rate limits for speed.
 
-Coverage (46 tests): registration (success, duplicate email, duplicate phone, invalid data, injected role, malformed JSON), login (success, wrong password, unknown email, suspended account, missing fields), auth middleware (missing / malformed / expired / bad-signature / wrong-audience / `alg=none` / tampered tokens, suspended user), refresh rotation and reuse detection, logout, profile CRUD, budget and locality rules, unauthorised-update prevention, completion scoring, lifestyle questionnaire, and preferences (spec example, upsert, lists and ranges, invalid values, atomicity, per-user isolation).
+**122 tests** in 6 files.
+
+Phase 3A (76 tests):
+- `scoring.test.ts`: every category rule and threshold, cross-midnight times, preference-vs-habit, importance scaling, symmetry, missing data, explanations, and every hard constraint (including the spec's smoking example both ways).
+- `discovery.test.ts`: auth, incomplete profile, exclusions (self, liked/passed, blocked both ways, incomplete, suspended, deleted), budget, city and locality, non-negotiables both ways, query filters, sorting, pagination without duplicates, no data leaks, uniform 404s.
+- `matching-actions.test.ts`: like/pass, idempotency, changing decisions, mutual matches, concurrent likes, matches API (IDOR, unmatch), saved profiles, blocks, stats and the rate limiter.
+
+Phase 2A (46 tests): registration (success, duplicate email, duplicate phone, invalid data, injected role, malformed JSON), login (success, wrong password, unknown email, suspended account, missing fields), auth middleware (missing / malformed / expired / bad-signature / wrong-audience / `alg=none` / tampered tokens, suspended user), refresh rotation and reuse detection, logout, profile CRUD, budget and locality rules, unauthorised-update prevention, completion scoring, lifestyle questionnaire, and preferences (spec example, upsert, lists and ranges, invalid values, atomicity, per-user isolation).
 
 ## Authentication
 
@@ -220,9 +245,9 @@ Client ────────────────────────�
 |---|---|
 | 400 | `BAD_REQUEST` (malformed JSON) |
 | 401 | `AUTH_TOKEN_MISSING`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `INVALID_CREDENTIALS`, `REFRESH_TOKEN_INVALID` |
-| 403 | `ACCOUNT_SUSPENDED`, `ORIGIN_NOT_ALLOWED` |
+| 403 | `ACCOUNT_SUSPENDED`, `ORIGIN_NOT_ALLOWED`, `PROFILE_INCOMPLETE` (discovery needs a 100% profile) |
 | 404 | `NOT_FOUND` |
-| 409 | `EMAIL_TAKEN`, `PHONE_TAKEN`, `CONFLICT` |
+| 409 | `EMAIL_TAKEN`, `PHONE_TAKEN`, `CONFLICT`, `ALREADY_MATCHED` (like/pass on a pair that has a match) |
 | 413 | `PAYLOAD_TOO_LARGE` (body > 100 kb) |
 | 422 | `VALIDATION_ERROR` |
 | 429 | `RATE_LIMITED` |
@@ -251,6 +276,19 @@ Base URL: `http://localhost:4000/api`. 🔒 = requires `Authorization: Bearer <a
 | PUT | `/v1/lifestyle/me` | 🔒 | Partially update the lifestyle profile |
 | POST | `/v1/lifestyle/preferences` | 🔒 | Save (upsert) roommate preferences |
 | GET | `/v1/lifestyle/preferences` | 🔒 | Get saved preferences |
+| GET | `/v1/discovery` | 🔒 | Compatible roommates, scored and paginated |
+| GET | `/v1/discovery/profiles/:userId` | 🔒 | One profile with compatibility (records a view) |
+| POST | `/v1/discovery/action` | 🔒 | LIKE or PASS; creates a match when mutual |
+| GET | `/v1/discovery/stats` | 🔒 | Likes received, matches, profiles viewed, saved |
+| GET | `/v1/matches` | 🔒 | Your matches |
+| GET | `/v1/matches/:matchId` | 🔒 | Match detail with compatibility breakdown |
+| DELETE | `/v1/matches/:matchId` | 🔒 | Unmatch |
+| POST | `/v1/saved-profiles/:userId` | 🔒 | Save a profile |
+| GET | `/v1/saved-profiles` | 🔒 | Saved profiles |
+| DELETE | `/v1/saved-profiles/:userId` | 🔒 | Remove a saved profile |
+| POST | `/v1/blocks/:userId` | 🔒 | Block a user |
+| GET | `/v1/blocks` | 🔒 | Users you blocked |
+| DELETE | `/v1/blocks/:userId` | 🔒 | Unblock |
 
 ### `POST /v1/auth/register`
 
@@ -494,6 +532,178 @@ Upserts each preference by `preferenceKey` in one transaction. Keys you don't se
 
 `{ "data": { "preferences": [ … ] } }` (empty array if none).
 
+## Discovery & matching (Phase 3A)
+
+How scores are computed: [`docs/MATCHING.md`](../../docs/MATCHING.md).
+
+### Ground rules
+
+- **Users are addressed by their public UUID** (`user.id` / `userId`), never by an internal numeric id. That's why `targetUserId` is a UUID rather than the `25` in the spec example; numeric ids are rejected with 422.
+- **Scores are only computed on the server.** No endpoint accepts a score; unknown body fields are rejected.
+- **Discovery needs a 100% complete profile** (profile, location, budget, lifestyle, 3+ preferences). Otherwise you get `403 PROFILE_INCOMPLETE`.
+- **"Not available" is always the same 404** (`"This profile is not available"`). It covers an unknown id, a suspended, deleted or incomplete user, a block in either direction, and a pair that fails a hard constraint. The response can't be used to probe accounts.
+- **Other users appear only as a profile card:**
+  - `userId`, `displayName` ("Aanya S."), photo, age, gender, occupation, bio, food, room requirement, move-in date, budget, city, localities, lifestyle answers, hobbies.
+  - `companyName` is added only after a mutual match.
+  - **Never included:** email, phone, internal ids, verification flags, last login, or that user's roommate preferences.
+
+### `GET /v1/discovery` 🔒
+
+```
+GET /api/v1/discovery?page=1&limit=10&city=Mumbai&minCompatibility=70
+```
+
+**Who appears.** Candidates go through two stages:
+1. **SQL prefilter:**
+   - active, not deleted, 100% complete;
+   - same city, at least one shared preferred locality, overlapping budget;
+   - not liked or passed by you, no block either way, no existing match.
+2. **Code:** every hard constraint is checked in both directions on fresh data (no cache), then the pair is scored.
+
+Results are sorted, and ties are broken by `userId`, so pages are deterministic.
+
+| Query | Format | Notes |
+|---|---|---|
+| `page`, `limit` | integers | `page` ≥ 1; `limit` 1–50, default 10 |
+| `city` | `mumbai` or `Mumbai` | Location is mandatory, so a city other than yours returns nothing. An unsupported city returns 422. |
+| `locality` | slug, e.g. `powai` | Candidate must list it |
+| `minBudget`, `maxBudget` | rupees | Candidate's range must overlap this one |
+| `minCompatibility`, `maxCompatibility` | 0–100 | Applied to the computed score |
+| `sleepTime` | `early` · `regular` · `late` | Bedtime 20:00–22:59 · 23:00–00:59 · 01:00–04:59 |
+| `smokingHabit`, `drinkingHabit`, `workMode`, `petPreference` | comma-separated values | e.g. `smokingHabit=never,outside_only` |
+| `sortBy` | `compatibility` (default) · `newest` · `moveInDate` | |
+
+**200**
+
+```json
+{
+  "success": true,
+  "message": "Discovery profiles fetched successfully",
+  "data": {
+    "profiles": [
+      {
+        "userId": "8b0c…",
+        "displayName": "Rohan D.",
+        "profileImage": null,
+        "age": 28,
+        "gender": "male",
+        "occupation": "Software Engineer",
+        "bio": "Hybrid worker, weekend cook, occasional gamer.",
+        "foodPreference": "non_vegetarian",
+        "roomRequirement": "either",
+        "moveInDate": "2027-01-15",
+        "budgetMin": 15000, "budgetMax": 20000, "currency": "INR",
+        "city": "mumbai", "preferredLocalities": ["andheri", "goregaon"],
+        "lifestyle": { "sleepTime": "01:00", "wakeUpTime": "09:00", "cleaningFrequency": "weekly", "smokingHabit": "never", "…": "…", "hobbies": ["gaming", "cooking"] },
+        "compatibility": {
+          "compatibilityScore": 88,
+          "breakdown": { "sleep": 87, "cleaning": 75, "budget": 80, "smokingDrinking": 100, "guestsParties": 100, "workRoutine": 100, "food": 100, "pets": 100, "hobbies": 50 },
+          "strengths": ["Compatible smoking and drinking habits", "Similar expectations about guests, parties and noise", "Compatible work routines"],
+          "potentialConflicts": ["Few shared interests", "Doesn't fully match your cleaning preference"],
+          "explanation": "You share similar smoking & drinking and social habits.",
+          "missingCategories": []
+        }
+      }
+    ],
+    "pagination": { "page": 1, "limit": 10, "total": 1, "totalPages": 1 }
+  }
+}
+```
+
+A `breakdown` value is `null` when either user hasn't answered that part; that category then counts as a neutral 50 and is listed in `missingCategories`.
+
+### `GET /v1/discovery/profiles/:userId` 🔒
+
+Returns one profile card with compatibility, plus your state with that person:
+
+```json
+{ "data": { "profile": { "…": "…" }, "myAction": "LIKE", "isSaved": false, "matchId": null } }
+```
+
+- Records a profile view. Each (viewer, viewed) pair is counted once, so repeat views don't inflate the count.
+- Returns 404 if the profile isn't available to you.
+
+### `POST /v1/discovery/action` 🔒
+
+```json
+{ "targetUserId": "8b0c…", "action": "LIKE" }
+```
+
+`action` is `LIKE` or `PASS` (case-insensitive). **200**:
+
+```json
+{ "success": true, "message": "It's a match!",
+  "data": { "action": "LIKE", "isMatch": true, "match": { "matchId": "3f9a…", "compatibilityScore": 88, "matchedAt": "2026-12-02T02:59:33.000Z" } } }
+```
+
+Otherwise `message` is `"Profile liked"` / `"Profile passed"`, `isMatch` is false and `match` is null.
+
+**Rules:**
+- Repeating the same action is idempotent: there's one row per pair.
+- PASS → LIKE ("undo" or a change of mind) and LIKE → PASS are allowed until the pair matches.
+- When both users have liked each other, a match is created with a server-computed snapshot score.
+- After a match exists, in any status, further actions return `409 ALREADY_MATCHED`. Unmatched pairs can't rematch.
+
+**Errors:**
+- `422`: acting on yourself, or a bad body.
+- `404`: target not available.
+- `429`: more than `DISCOVERY_ACTION_RATE_LIMIT_MAX` actions per user per 15 minutes.
+
+**Concurrency:**
+- The action runs in one transaction that locks both users' rows (`SELECT … FOR UPDATE`, lower id first). Two simultaneous LIKEs on the same pair, in either direction, are therefore serialised: the second always sees the first, and exactly one match is created.
+- The unique key `matches(user_one_id, user_two_id)` is the final backstop.
+- Tests fire concurrent mutual likes 5 times and assert exactly one match each time.
+
+### `GET /v1/discovery/stats` 🔒
+
+```json
+{ "data": { "totalLikesReceived": 2, "totalMatches": 1, "totalProfilesViewed": 1, "totalSavedProfiles": 1 } }
+```
+
+Counts only. Each field is defined as:
+
+| Field | Counts |
+|---|---|
+| `totalLikesReceived` | Current LIKEs from active users you haven't blocked (and who haven't blocked you) |
+| `totalMatches` | Your active matches |
+| `totalProfilesViewed` | Distinct profiles **you** opened |
+| `totalSavedProfiles` | Your saved profiles that are still visible |
+
+### Matches 🔒
+
+**Status strategy:**
+
+| Status | Meaning | Visible |
+|---|---|---|
+| `active` | Both users liked each other | `GET /matches` (default) |
+| `unmatched` | One user ended it: `ended_at` / `ended_by_user_id` set | `GET /matches?status=all` |
+| `blocked` | One user blocked the other | Hidden from both (404) |
+
+- Match rows are **never deleted**, so chat and meeting rows that will reference them in later phases are never lost.
+- `matchId` is the match's public UUID; the internal numeric id is never exposed.
+- `GET /v1/matches?page=1&limit=10&status=active|all` returns `{ matches: [{ matchId, status, compatibilityScoreAtMatch, matchedAt, endedAt, endedByMe, user }], pagination }`.
+- `GET /v1/matches/:matchId` returns the same fields plus `compatibility`, the **current** full breakdown. `compatibilityScoreAtMatch` keeps the snapshot.
+- `DELETE /v1/matches/:matchId` sets the status to `unmatched`. It's idempotent: a second call returns the current state.
+- Matches you're not part of, and blocked matches, return `404` (no IDOR).
+
+### Saved profiles 🔒
+
+- `POST /v1/saved-profiles/:userId`: **201** when saved, **200** when it was already saved. The profile must be available to you (otherwise 404); saving yourself returns 422.
+- `GET /v1/saved-profiles?page&limit` returns `{ profiles: [{ savedAt, user }], pagination }`. Users who were blocked (either way), deactivated or became incomplete are left out.
+- `DELETE /v1/saved-profiles/:userId`: **200**, or 404 if it wasn't saved.
+
+### Blocks 🔒
+
+- `POST /v1/blocks/:userId`: **201**, or 200 if already blocked. In one transaction it:
+  - records the block;
+  - sets any match between the two users to `blocked`;
+  - deletes saved-profile rows in both directions.
+
+  Both users then disappear from each other's discovery, profile views, saved lists, matches and stats.
+- `GET /v1/blocks` returns `{ blocks: [{ userId, displayName, blockedAt }] }`.
+- `DELETE /v1/blocks/:userId`: **200**, or 404 if not blocked. Unblocking doesn't revive an ended match.
+
+
 ## Reference values
 
 | Field | Allowed values |
@@ -521,6 +731,10 @@ Import [`postman/RoomieMatch.postman_collection.json`](postman/RoomieMatch.postm
 - Set the `baseUrl` variable (default `http://localhost:4000/api`).
 - Register or Login saves `accessToken` automatically, and every protected request uses it.
 - Postman keeps the `rm_refresh` cookie, so Refresh and Logout work as they would in a browser.
+- **Phase 3A folders:** Discovery, Matches, Saved profiles and Blocks.
+  - "Discover roommates" stores the first result's id in `targetUserId`.
+  - "Like" and "List matches" store `matchId`.
+  - The other requests reuse both variables.
 
 ## Notes for frontend developers
 
@@ -532,7 +746,12 @@ Import [`postman/RoomieMatch.postman_collection.json`](postman/RoomieMatch.postm
 6. **Show field errors** from `errors[].field`. Nested paths use dots, e.g. `preferences.1.preferenceValue`.
 7. **Onboarding order:** `POST /profile` → `POST /lifestyle` → `POST /lifestyle/preferences`. Use `GET /profile/completion` to drive the progress bar and "what's missing" prompts.
 8. **Option lists:** use the values in [Reference values](#reference-values). Labels are the frontend's choice.
-9. **Cross-site deployment:** when the web app and the API are on different sites (Vercel + Render), the API needs `COOKIE_SAMESITE=none`, `COOKIE_SECURE=true`, and `CORS_ORIGINS` set to the exact frontend origin.
+9. **Discovery (Phase 3A):**
+   - Show a "finish your profile" prompt on `403 PROFILE_INCOMPLETE`.
+   - After each LIKE/PASS, drop the card locally and re-request **page 1** when the deck runs low. Acted-on profiles leave the result set, so page offsets shift.
+   - Show a match screen when `isMatch` is true.
+   - Use `compatibility.explanation`, `strengths` and `potentialConflicts` as-is; they're written for the viewer.
+10. **Cross-site deployment:** when the web app and the API are on different sites (Vercel + Render), the API needs `COOKIE_SAMESITE=none`, `COOKIE_SECURE=true`, and `CORS_ORIGINS` set to the exact frontend origin.
 
 ## Known limitations
 
@@ -541,3 +760,8 @@ Import [`postman/RoomieMatch.postman_collection.json`](postman/RoomieMatch.postm
 - Email and phone are not verified yet (`isEmailVerified` / `isPhoneVerified` stay `false`). There's no password reset flow yet.
 - Profile images are URLs only; uploads (S3/Cloudinary) come later.
 - `age` is stored as a number and doesn't advance on its own. Consider collecting date of birth before launch.
+- **Discovery is computed per request.** There's no Redis, so nothing is cached. Each request scores at most `DISCOVERY_CANDIDATE_POOL` (default 500) prefiltered candidates, newest accounts first. That's fine at launch scale; see `docs/MATCHING.md` for the Redis plan.
+- **Offset pagination** (per the Phase 3A spec) can shift after likes/passes; swipe clients should re-request page 1.
+- **Temperature preference isn't scored.** It's only enforced when marked non-negotiable.
+- **Unmatched pairs can't rematch,** and there's no "who liked me" list yet; only the count is exposed.
+- **Reporting and moderation** aren't built yet; blocking is the only safety control in this phase.

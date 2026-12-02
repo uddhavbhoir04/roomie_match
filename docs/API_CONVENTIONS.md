@@ -1,6 +1,6 @@
 # RoomieMatch — API Conventions
 
-Applies to every endpoint in `apps/api`. Implemented so far: the envelope, error handling, request IDs, health, auth, profile and lifestyle endpoints. Sections marked planned are the contract for later phases.
+Applies to every endpoint in `apps/api`. Implemented so far: the envelope, error handling, request IDs, health, auth, profile, lifestyle, and (Phase 3A) discovery, matches, saved profiles and blocks. Sections marked planned are the contract for later phases.
 
 ## 1. Base URL & versioning
 
@@ -14,7 +14,7 @@ Applies to every endpoint in `apps/api`. Implemented so far: the envelope, error
 
 ## 2. Implemented endpoints
 
-Phase 1: health. Phase 2A: auth, profile, lifestyle. Full request/response examples are in [`apps/api/README.md`](../apps/api/README.md#endpoints); a Postman collection is in `apps/api/postman/`.
+Phase 1: health. Phase 2A: auth, profile, lifestyle. Phase 3A: discovery, matches, saved profiles, blocks. Full request/response examples are in [`apps/api/README.md`](../apps/api/README.md#endpoints); a Postman collection is in `apps/api/postman/`.
 
 | Method | Path | Auth |
 |---|---|---|
@@ -31,6 +31,21 @@ Phase 1: health. Phase 2A: auth, profile, lifestyle. Full request/response examp
 | POST | `/api/v1/lifestyle` | Bearer |
 | GET / PUT | `/api/v1/lifestyle/me` | Bearer |
 | POST / GET | `/api/v1/lifestyle/preferences` | Bearer |
+| GET | `/api/v1/discovery` | Bearer |
+| GET | `/api/v1/discovery/profiles/{userId}` | Bearer |
+| POST | `/api/v1/discovery/action` | Bearer |
+| GET | `/api/v1/discovery/stats` | Bearer |
+| GET | `/api/v1/matches` | Bearer |
+| GET / DELETE | `/api/v1/matches/{matchId}` | Bearer |
+| POST / DELETE | `/api/v1/saved-profiles/{userId}` | Bearer |
+| GET | `/api/v1/saved-profiles` | Bearer |
+| POST / DELETE | `/api/v1/blocks/{userId}` | Bearer |
+| GET | `/api/v1/blocks` | Bearer |
+
+`{userId}` and `{matchId}` are public UUIDs. Phase 3A follows its spec where it differs from the general guidance below:
+- unmatching is `DELETE /matches/{matchId}`, which changes the status and never deletes the row;
+- discovery uses `sortBy=` and `minBudget` / `maxBudget`;
+- lists use offset pagination (see §6).
 
 `GET /api/health` → `200 { "success": true, "message": "RoomieMatch API is running", "data": null }` (no database access; safe for uptime checks).
 `GET /api/health/db` → `200` with `{ "database": "up", "latencyMs": n }`, or `503 SERVICE_UNAVAILABLE`.
@@ -93,7 +108,7 @@ Phase 1: health. Phase 2A: auth, profile, lifestyle. Full request/response examp
 ```
 
 - `errors` is always an array of `{ field, message }`. `field` is a dot path (`preferences.1.preferenceValue`), or `null` for request-level errors; the array is empty when nothing is field-specific.
-- `code` is stable and machine-readable; clients branch on `code`, never on `message`. Codes in use: `BAD_REQUEST`, `VALIDATION_ERROR`, `AUTH_TOKEN_MISSING`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `INVALID_CREDENTIALS`, `REFRESH_TOKEN_INVALID`, `ACCOUNT_SUSPENDED`, `ORIGIN_NOT_ALLOWED`, `FORBIDDEN`, `NOT_FOUND`, `EMAIL_TAKEN`, `PHONE_TAKEN`, `CONFLICT`, `PAYLOAD_TOO_LARGE`, `RATE_LIMITED`, `SERVICE_UNAVAILABLE`, `INTERNAL_ERROR`.
+- `code` is stable and machine-readable; clients branch on `code`, never on `message`. Codes in use: `BAD_REQUEST`, `VALIDATION_ERROR`, `AUTH_TOKEN_MISSING`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `INVALID_CREDENTIALS`, `REFRESH_TOKEN_INVALID`, `ACCOUNT_SUSPENDED`, `ORIGIN_NOT_ALLOWED`, `FORBIDDEN`, `NOT_FOUND`, `EMAIL_TAKEN`, `PHONE_TAKEN`, `CONFLICT`, `PROFILE_INCOMPLETE` (403: discovery needs a complete profile), `ALREADY_MATCHED` (409), `PAYLOAD_TOO_LARGE`, `RATE_LIMITED`, `SERVICE_UNAVAILABLE`, `INTERNAL_ERROR`.
 - `requestId` matches the `X-Request-Id` response header and the server logs; include it in support tickets.
 - 500 responses hide internal details in production. Stack traces and SQL are never returned.
 - Implemented in `src/utils/api-response.ts` (`sendSuccess`, `sendError`) and `src/middlewares/error-handler.ts`.
@@ -115,7 +130,12 @@ GET /api/v1/matches/{id}/messages?limit=30&cursor=eyJpZCI6MTIzNH0
 
 - `limit`: default 20, max 50.
 - `cursor` is opaque (base64url JSON); clients must not construct it.
-- Offset pagination (`page`, `pageSize`) only for small admin tables.
+- Offset pagination only for small admin tables.
+
+**Phase 3A exception:** the Phase 3A spec requires `page` / `limit` with `{ page, limit, total, totalPages }` inside `data.pagination`, and discovery, matches and saved profiles follow it.
+- Discovery is scored in memory over a capped candidate pool, so offset pages over the sorted result are cheap.
+- Pages can shift after likes or passes, so swipe clients should re-request page 1.
+- Matches and saved profiles can move to cursors when those lists grow.
 
 ## 7. Filtering & sorting
 

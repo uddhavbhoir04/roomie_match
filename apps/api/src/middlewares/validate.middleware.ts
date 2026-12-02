@@ -7,6 +7,7 @@ import { zodToFieldErrors } from "../utils/zod-errors.js";
 interface Schemas {
   body?: ZodType;
   params?: ZodType;
+  query?: ZodType;
 }
 
 /**
@@ -22,6 +23,11 @@ export function validate(schemas: Schemas): RequestHandler {
       const r = schemas.params.safeParse(req.params);
       if (r.success) req.params = r.data as typeof req.params;
       else errors.push(...zodToFieldErrors(r.error, "params"));
+    }
+    if (schemas.query) {
+      const r = schemas.query.safeParse(req.query ?? {});
+      if (r.success) req.validatedQuery = r.data;
+      else errors.push(...zodToFieldErrors(r.error, "query"));
     }
     if (schemas.body) {
       const r = schemas.body.safeParse(req.body ?? {});

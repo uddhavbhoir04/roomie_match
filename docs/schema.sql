@@ -2,10 +2,11 @@
 -- RoomieMatch — FUTURE-PHASE reference schema (MySQL 8.0.17+)
 --
 -- Phase 2 tables (users, user_profiles, user_locations, lifestyle_profiles,
--- lifestyle_preferences, refresh_tokens) are created by the versioned migrations
--- in apps/api/src/database/migrations — those are the source of truth.
+-- lifestyle_preferences, refresh_tokens) and Phase 3A tables (user_likes, matches,
+-- user_saved_profiles, user_blocks, user_profile_views) are created by the
+-- versioned migrations in apps/api/src/database/migrations — the source of truth.
 --
--- This file holds the DESIGN for tables planned in Phases 3–7. It is loaded on
+-- This file holds the DESIGN for tables planned in Phases 4–7. It is loaded on
 -- top of a migrated database to validate the design; each table will become a
 -- migration when its phase starts. Do not run this against production.
 --
@@ -75,46 +76,6 @@ CREATE TABLE listing_images (
   UNIQUE KEY uq_listing_images_key (storage_key),
   KEY idx_listing_images_order (listing_id, sort_order),
   CONSTRAINT fk_listing_images_listing FOREIGN KEY (listing_id) REFERENCES room_listings (id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
--- -----------------------------------------------------------------------------
--- Discovery: likes & matches
--- -----------------------------------------------------------------------------
-CREATE TABLE user_likes (
-  id             BIGINT UNSIGNED  NOT NULL AUTO_INCREMENT,
-  liker_user_id  BIGINT UNSIGNED  NOT NULL,
-  liked_user_id  BIGINT UNSIGNED  NOT NULL,
-  action         ENUM('like','pass') NOT NULL,
-  created_at     DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at     DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_user_likes_pair (liker_user_id, liked_user_id),
-  KEY idx_user_likes_incoming (liked_user_id, action, created_at),
-  CONSTRAINT fk_user_likes_liker FOREIGN KEY (liker_user_id) REFERENCES users (id),
-  CONSTRAINT fk_user_likes_liked FOREIGN KEY (liked_user_id) REFERENCES users (id),
-  CONSTRAINT chk_user_likes_not_self CHECK (liker_user_id <> liked_user_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
-CREATE TABLE matches (
-  id                    BIGINT UNSIGNED  NOT NULL AUTO_INCREMENT,
-  user_low_id           BIGINT UNSIGNED  NOT NULL COMMENT 'smaller user id of the pair',
-  user_high_id          BIGINT UNSIGNED  NOT NULL COMMENT 'larger user id of the pair',
-  status                ENUM('active','unmatched','blocked') NOT NULL DEFAULT 'active',
-  compatibility_score   TINYINT UNSIGNED NULL COMMENT 'snapshot at match time, 0-100',
-  matched_at            DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  ended_at              DATETIME         NULL,
-  ended_by_user_id      BIGINT UNSIGNED  NULL,
-  created_at            DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at            DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_matches_pair (user_low_id, user_high_id),
-  KEY idx_matches_high_status (user_high_id, status),
-  KEY idx_matches_low_status (user_low_id, status),
-  CONSTRAINT fk_matches_low FOREIGN KEY (user_low_id) REFERENCES users (id),
-  CONSTRAINT fk_matches_high FOREIGN KEY (user_high_id) REFERENCES users (id),
-  CONSTRAINT fk_matches_ended_by FOREIGN KEY (ended_by_user_id) REFERENCES users (id),
-  CONSTRAINT chk_matches_order CHECK (user_low_id < user_high_id),
-  CONSTRAINT chk_matches_score CHECK (compatibility_score IS NULL OR compatibility_score <= 100)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- -----------------------------------------------------------------------------

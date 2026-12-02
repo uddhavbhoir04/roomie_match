@@ -51,6 +51,12 @@ const envSchema = z
     LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(5),
     /** All /auth requests allowed per IP. */
     AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(50),
+    /** Like/pass, save and block actions allowed per user. */
+    DISCOVERY_ACTION_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
+
+    // ---- Matching ----
+    /** Max candidates scored per discovery request (no Redis cache yet; see docs/MATCHING.md). */
+    DISCOVERY_CANDIDATE_POOL: z.coerce.number().int().min(10).max(5000).default(500),
   })
   .transform((e) => ({
     ...e,

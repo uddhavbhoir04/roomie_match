@@ -6,7 +6,14 @@ RoomieMatch is an India-first, lifestyle-based roommate matching platform. Inste
 
 Launching first in **Mumbai**: Andheri, Powai, Bandra, Thane and Navi Mumbai.
 
-**Current status: Phase 2 complete — accounts, onboarding and profiles, end to end.** Done so far: product docs, design system and landing page (Phase 1), plus the backend for registration/login (JWT + rotating refresh tokens), profiles, the lifestyle questionnaire, roommate preferences and completion tracking (Phase 2A). Phase 2B adds the screens: registration, login, a 7-step onboarding, the profile dashboard and profile editing. Matching, chat, verification, listings and payments are **not built yet** (see [Roadmap](#roadmap)). Docs: [`apps/api/README.md`](apps/api/README.md) (API) · [`apps/web/README.md`](apps/web/README.md) (frontend).
+**Current status: Phase 3A complete — the matching engine API.**
+- **Phase 1:** product docs, design system and landing page.
+- **Phase 2:** accounts, onboarding and profiles, end to end (API in 2A, screens in 2B).
+- **Phase 3A:** backend for roommate discovery, compatibility scoring with hard constraints, like/pass, mutual matches, saved profiles, blocking and stats.
+
+Discovery and match **screens** (Phase 3B), chat, verification, listings and payments are **not built yet** (see [Roadmap](#roadmap)).
+
+Docs: [`apps/api/README.md`](apps/api/README.md) (API) · [`apps/web/README.md`](apps/web/README.md) (frontend) · [`docs/MATCHING.md`](docs/MATCHING.md) (matching formula).
 
 ---
 
@@ -44,9 +51,10 @@ roomiematch/
 │       │   ├── config/            # env (zod-validated), logger (pino), supported locations
 │       │   ├── constants/         # allowed lifestyle/profile enum values
 │       │   ├── database/          # Sequelize, Umzug migrator + CLI, migrations/, seeders/
-│       │   ├── models/            # User, UserProfile, UserLocation, LifestyleProfile, LifestylePreference, RefreshToken
+│       │   ├── models/            # User, profile, location, lifestyle, preferences, refresh tokens, likes, matches, saved, blocks, views
 │       │   ├── middlewares/       # auth, validate, rate-limit, origin-check, error-handler, …
-│       │   ├── modules/           # auth/, profile/, lifestyle/, health/ (routes · controller · service · validator)
+│       │   ├── modules/           # auth/, profile/, lifestyle/, matching/ (scoring engine), discovery/, matches/,
+│       │   │                      # saved-profiles/, blocks/, health/ (routes · controller · service · validator)
 │       │   ├── routes/            # /api router, /api/v1 router
 │       │   ├── utils/             # AppError, response helpers, jwt, password, phone
 │       │   ├── app.ts             # Express app factory
@@ -58,6 +66,7 @@ roomiematch/
 │   ├── USER_JOURNEY.md            # 14-step journey with implementation status
 │   ├── ARCHITECTURE.md            # System design, modules, deployment
 │   ├── DATABASE_DESIGN.md         # Table specs + Mermaid ER diagram
+│   ├── MATCHING.md                # Compatibility formula, weights, hard constraints, worked example
 │   ├── API_CONVENTIONS.md         # Envelope, errors, auth, rate limits, pagination
 │   ├── DESIGN_SYSTEM.md           # Tokens, typography, components, a11y
 │   └── schema.sql                 # Future-phase table designs (Phase 2 tables live in migrations)
@@ -198,6 +207,7 @@ Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#11-deployment).
 | [PRD](docs/PRD.md) | Vision, problem, personas, features, MVP, revenue, roles, requirements, metrics |
 | [User journey](docs/USER_JOURNEY.md) | 14 steps from visit to move-in, with Phase 1 status |
 | [Architecture](docs/ARCHITECTURE.md) | Modular monolith, request lifecycle, modules, infra, deployment |
+| [Matching engine](docs/MATCHING.md) | Formula, category weights, hard constraints, missing data, worked example |
 | [Database design](docs/DATABASE_DESIGN.md) | 18 tables, ER diagram, indexes, sensitive data rules |
 | [API conventions](docs/API_CONVENTIONS.md) | Envelope, errors, pagination, auth, rate limits |
 | [Design system](docs/DESIGN_SYSTEM.md) | Colour, type, spacing, motion, components, accessibility |
@@ -209,7 +219,8 @@ Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#11-deployment).
 | **1 ✅** | Docs, DB design, design system, landing page, API foundation |
 | **2A ✅** | Backend: email/password auth (JWT + rotating refresh tokens), profiles, lifestyle questionnaire & preferences, completion tracking, migrations, tests |
 | **2B ✅** | Frontend: signup/login, 7-step onboarding, profile dashboard and editing, wired to the API; unit, component and e2e tests |
-| 3 | Discovery feed, compatibility scoring, like/pass, matches, report & block, admin moderation, Redis |
+| **3A ✅** | Backend matching engine: discovery, weighted bidirectional scoring, hard constraints, like/pass, mutual matches, unmatch, saved profiles, blocking, stats |
+| 3B | Discovery and match screens; then reporting, admin moderation, Redis caching |
 | 4 | Real-time chat (Socket.IO), notifications |
 | 5 | ID verification partner, meeting scheduler, post-meeting decisions |
 | 6 | Room listings & images, listing managers |
