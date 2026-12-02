@@ -2,7 +2,7 @@
   "name": "roomiematch",
   "version": "0.1.0",
   "private": true,
-  "description": "RoomieMatch — India-first lifestyle-based roommate matching platform",
+  "description": "RoomieMatch \u2014 India-first lifestyle-based roommate matching platform",
   "workspaces": [
     "apps/web",
     "apps/api"
@@ -20,6 +20,7 @@
     "typecheck": "npm run typecheck -w apps/web && npm run typecheck -w apps/api",
     "test:api": "npm test -w apps/api",
     "db:migrate": "npm run db:migrate -w apps/api",
-    "test:web": "npm test -w apps/web"
+    "test:web": "npm test -w apps/web",
+    "seed:test-data": "node scripts/seed-test-data.mjs"
   }
 }

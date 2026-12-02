@@ -6,12 +6,12 @@ RoomieMatch is an India-first, lifestyle-based roommate matching platform. Inste
 
 Launching first in **Mumbai**: Andheri, Powai, Bandra, Thane and Navi Mumbai.
 
-**Current status: Phase 3A complete — the matching engine API.**
+**Current status: Phase 3B complete — discovery and matching, end to end.**
 - **Phase 1:** product docs, design system and landing page.
 - **Phase 2:** accounts, onboarding and profiles, end to end (API in 2A, screens in 2B).
-- **Phase 3A:** backend for roommate discovery, compatibility scoring with hard constraints, like/pass, mutual matches, saved profiles, blocking and stats.
+- **Phase 3:** roommate discovery, compatibility scoring with hard constraints, like/pass, mutual matches, saved profiles, blocking and stats — API in 3A, screens in 3B (swipe deck, filters, full profiles, match screen, matches and saved lists).
 
-Discovery and match **screens** (Phase 3B), chat, verification, listings and payments are **not built yet** (see [Roadmap](#roadmap)).
+Chat, notifications, reporting, verification, listings and payments are **not built yet** (see [Roadmap](#roadmap)). Where the screens mention them, they say "coming soon".
 
 Docs: [`apps/api/README.md`](apps/api/README.md) (API) · [`apps/web/README.md`](apps/web/README.md) (frontend) · [`docs/MATCHING.md`](docs/MATCHING.md) (matching formula).
 
@@ -103,8 +103,7 @@ cp apps/api/.env.example apps/api/.env
 | Variable | Example | Purpose |
 |---|---|---|
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` | Canonical URL for metadata, sitemap, OG |
-| `NEXT_PUBLIC_API_URL` | `/api` | Browser API base. `/api` goes through the same-origin proxy (recommended). |
-| `BACKEND_URL` | `http://localhost:4000` | Where Next.js proxies `/api/*` (read at dev start / build time) |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:4000/api` | API base URL the browser calls directly (cross-origin; baked in at build time) |
 
 **`apps/api/.env`**
 
@@ -173,6 +172,42 @@ curl http://localhost:4000/api/health/db
 
 The API starts even if MySQL is unreachable (it logs a warning), so frontend work is never blocked by the database.
 
+## Test data for discovery & matching
+
+With the API running, create a ready-to-use set of **fictional** accounts for trying discovery, swiping, matches and saved profiles:
+
+```bash
+npm run seed:test-data                                   # uses http://localhost:4000/api
+API_URL=http://localhost:4000/api npm run seed:test-data # or point it at another local API
+```
+
+Log in at http://localhost:3000 with **`rm-test.main@example.com`** / **`TestPassword123`** (all test accounts share this password).
+
+| Account | What you should see as the main user |
+|---|---|
+| Meera Iyer | In discovery, top score. Already likes you, so **Like → "It's a Match!"** |
+| Zara Khan | In discovery, lower score (night owl, remote). Already likes you |
+| Kabir Malhotra, Nisha Rao, Dev Patel | In discovery with different scores and differences |
+| Rohit Verma | In discovery **and** under Saved |
+| Ananya Das | Already matched → under **Matches** |
+| Arjun Nair | Hidden: smokes regularly (your non-negotiable) |
+| Vikram Singh | Hidden: his non-negotiable is a male flatmate (checked both ways) |
+| Priya Menon | Hidden: only Thane (no shared neighbourhood) |
+| Sameer Joshi | Hidden: budget doesn't overlap |
+| `rm-test.incomplete@example.com` | Registered only → login and `/discover` send you to onboarding |
+
+How it works:
+- `scripts/seed-test-data.mjs` uses only the public API (register → profile → lifestyle → preferences → likes/saves). Nothing is inserted into the database directly, and no backend code is involved.
+- It's safe to re-run: existing accounts are logged into and their answers reset. It prints the main account's discovery list with the server's scores.
+- Each run makes up to ~26 auth requests. The API's default limit is 50 per 15 minutes, so if you re-run it several times in a row, wait or raise `AUTH_RATE_LIMIT_MAX` in your local `apps/api/.env`.
+- Likes, passes and unmatches you make while testing are kept. To start over, delete the test accounts; everything else is removed with them:
+
+  ```sql
+  DELETE FROM users WHERE email LIKE 'rm-test.%@example.com';
+  ```
+
+  Then run `npm run seed:test-data` again. Only do this on a local or development database, and **never run the seeder against production**.
+
 ## Development commands
 
 Run from the repository root:
@@ -187,6 +222,7 @@ Run from the repository root:
 | `npm run test:web` | Web unit + component tests (Vitest) |
 | `npm run test:e2e -w apps/web` | Playwright e2e against a running web + API (see `apps/web/README.md`) |
 | `npm run db:migrate -w apps/api` | Apply database migrations (`db:migrate:undo`, `db:migrate:status`, `db:seed`, `db:seed:undo` also available) |
+| `npm run seed:test-data` | Create fictional accounts for testing discovery & matching via the API (see [Test data](#test-data-for-discovery--matching)) |
 | `npm run build` | Production builds of API (`dist/`) and web (`.next/`) |
 | `npm run build:web` / `npm run build:api` | Build one app |
 | `npm start -w apps/web` | Serve the production web build |
@@ -220,7 +256,8 @@ Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#11-deployment).
 | **2A ✅** | Backend: email/password auth (JWT + rotating refresh tokens), profiles, lifestyle questionnaire & preferences, completion tracking, migrations, tests |
 | **2B ✅** | Frontend: signup/login, 7-step onboarding, profile dashboard and editing, wired to the API; unit, component and e2e tests |
 | **3A ✅** | Backend matching engine: discovery, weighted bidirectional scoring, hard constraints, like/pass, mutual matches, unmatch, saved profiles, blocking, stats |
-| 3B | Discovery and match screens; then reporting, admin moderation, Redis caching |
+| **3B ✅** | Frontend: swipe discovery deck (mouse, touch, keyboard), filters, compatibility breakdown, full profiles, mutual-match screen, matches, saved profiles, block |
+| next | Reporting and admin moderation, Redis caching, photo uploads |
 | 4 | Real-time chat (Socket.IO), notifications |
 | 5 | ID verification partner, meeting scheduler, post-meeting decisions |
 | 6 | Room listings & images, listing managers |

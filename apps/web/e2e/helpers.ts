@@ -33,10 +33,13 @@ export async function registerViaUi(page: Page, opts: { fullName?: string; email
   return { email };
 }
 
-/** Registers through the API via the same-origin proxy; the browser context receives the refresh cookie. */
+/** The API the web build talks to (NEXT_PUBLIC_API_URL). The web app calls it cross-origin. */
+export const API_URL = (process.env.E2E_API_URL ?? "http://localhost:4000/api").replace(/\/$/, "");
+
+/** Registers through the API; the browser context receives the refresh cookie (same site: localhost). */
 export async function registerViaApi(page: Page, fullName = "Ravi Iyer") {
   const email = uniqueEmail();
-  const res = await page.request.post("/api/v1/auth/register", { data: { fullName, email, password: PASSWORD } });
+  const res = await page.request.post(`${API_URL}/v1/auth/register`, { data: { fullName, email, password: PASSWORD } });
   expect(res.status()).toBe(201);
   return { email };
 }

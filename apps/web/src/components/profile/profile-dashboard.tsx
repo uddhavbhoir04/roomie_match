@@ -56,16 +56,26 @@ export function ProfileDashboard() {
         <div className="space-y-5">
           <CompletionCard completion={completion} />
 
-          <section aria-labelledby="matching-soon" className="rounded-3xl bg-ink p-6 text-white">
+          <section aria-labelledby="matching-cta" className="rounded-3xl bg-ink p-6 text-white">
             <span className="grid size-10 place-items-center rounded-xl bg-white/10 text-lavender">
               <HeartHandshake className="size-5" aria-hidden="true" />
             </span>
-            <h2 id="matching-soon" className="mt-4 text-lg font-bold">
-              Roommate matching is coming soon
+            <h2 id="matching-cta" className="mt-4 text-lg font-bold">
+              {incomplete ? "Matching unlocks at 100%" : "Find your flatmate"}
             </h2>
             <p className="mt-1.5 text-sm text-white/75">
-              We&apos;re building lifestyle-based recommendations next. Keep your profile up to date so your matches are accurate from day one.
+              {incomplete
+                ? "Finish your profile and we'll show you people who fit your lifestyle, budget and neighbourhoods."
+                : "See people who fit your lifestyle, budget and neighbourhoods — ranked by compatibility."}
             </p>
+            {incomplete ? null : (
+              <Button asChild size="lg" className="mt-4">
+                <Link href={ROUTES.discover}>
+                  Start discovering
+                  <ArrowRight data-icon="inline-end" aria-hidden="true" />
+                </Link>
+              </Button>
+            )}
           </section>
 
           <Button type="button" variant="outline" size="lg" className="w-full bg-white" onClick={() => void logout()} disabled={pending}>

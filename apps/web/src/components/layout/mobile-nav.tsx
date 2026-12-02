@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/sheet";
 import { mainNav, siteConfig } from "@/lib/site-config";
 
+import { AuthActions } from "./auth-actions";
 import { Logo } from "./logo";
 
 export function MobileNav() {
@@ -80,16 +81,7 @@ export function MobileNav() {
           </ul>
         </nav>
         <div className="mt-auto flex flex-col gap-3 border-t border-border p-5">
-          <Button asChild size="xl" className="w-full">
-            <Link href="/register" onClick={close}>
-              Get Started
-            </Link>
-          </Button>
-          <Button asChild size="xl" variant="outline" className="w-full">
-            <Link href="/login" onClick={close}>
-              Login
-            </Link>
-          </Button>
+          <AuthActions variant="sheet" onNavigate={close} />
           <p className="pt-1 text-center text-sm text-muted-foreground">
             Launching first in {siteConfig.launchCity}
           </p>

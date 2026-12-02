@@ -63,7 +63,7 @@ export function ProfileEditor() {
         />
       </EditSection>
 
-      <EditSection title="Location & budget" description="Where you want to live, budget and move-in date." formId="edit-location" saving={saving === "location"} dirty={dirty.location}>
+      <EditSection id="location" title="Location & budget" description="Where you want to live, budget and move-in date." formId="edit-location" saving={saving === "location"} dirty={dirty.location}>
         <LocationBudgetStep
           key={keyFor("location")}
           formId="edit-location"

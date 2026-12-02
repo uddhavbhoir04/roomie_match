@@ -5,6 +5,8 @@ interface CompatibilityRingProps {
   size?: number;
   label?: string;
   className?: string;
+  /** Size of the % label inside the ring (shrink it for small rings so "100%" fits). */
+  textClassName?: string;
 }
 
 /** Circular score indicator. Colour shifts from lavender → green as the score rises. */
@@ -13,6 +15,7 @@ export function CompatibilityRing({
   size = 56,
   label = "sample match",
   className,
+  textClassName = "text-sm",
 }: CompatibilityRingProps) {
   const clamped = Math.max(0, Math.min(100, Math.round(value)));
   const stroke = 5;
@@ -41,7 +44,7 @@ export function CompatibilityRing({
           strokeDashoffset={c * (1 - clamped / 100)}
         />
       </svg>
-      <span className="absolute font-heading text-sm font-bold text-ink" aria-hidden="true">
+      <span className={cn("absolute font-heading font-bold text-ink", textClassName)} aria-hidden="true">
         {clamped}%
       </span>
     </div>

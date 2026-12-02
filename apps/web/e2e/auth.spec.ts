@@ -37,6 +37,36 @@ test.describe("Authentication", () => {
     await expect(pw).toHaveAttribute("type", "text");
   });
 
+  test("public pages show the signed-in state (home, reload, other pages) and signed-out state", async ({ page }) => {
+    const errors = collectConsoleErrors(page);
+    const header = page.getByRole("banner");
+    await page.goto("/");
+    await expect(header.getByRole("link", { name: "Login" }).or(page.getByRole("button", { name: "Open menu" })).first()).toBeVisible();
+
+    await registerViaUi(page, { fullName: "Asha Verma" });
+    // Client-side navigation home, then a full reload: both must still show the session.
+    await page.getByRole("link", { name: "RoomieMatch home" }).first().click();
+    await expect(page).toHaveURL(/\/$/);
+    const openApp = async () => {
+      const mobile = (page.viewportSize()?.width ?? 1280) < 640;
+      if (mobile) {
+        await page.getByRole("button", { name: "Open menu" }).click();
+        await expect(page.getByRole("dialog").getByRole("link", { name: /Open app/ })).toBeVisible();
+        await expect(page.getByRole("dialog").getByRole("link", { name: "Login" })).toHaveCount(0);
+        await page.keyboard.press("Escape");
+      } else {
+        await expect(header.getByRole("link", { name: /Open app/ })).toBeVisible();
+        await expect(header.getByRole("link", { name: "Login" })).toHaveCount(0);
+      }
+    };
+    await openApp();
+    await page.reload();
+    await openApp();
+    await page.goto("/about");
+    await openApp();
+    expect(errors).toEqual([]);
+  });
+
   test("register → onboarding; session survives reload; no tokens in web storage", async ({ page }) => {
     const errors = collectConsoleErrors(page);
     await registerViaUi(page);

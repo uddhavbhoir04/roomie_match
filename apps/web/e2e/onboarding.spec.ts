@@ -98,14 +98,15 @@ test.describe("Onboarding → profile → edit → logout", () => {
     await expect(page.getByText("Non-negotiable").first()).toBeVisible();
     await page.getByRole("button", { name: "Finish profile" }).click();
 
-    // Profile dashboard
-    await expect(page).toHaveURL(/\/profile$/);
+    // A complete profile lands on discovery (Phase 3B); then the profile dashboard
+    await expect(page).toHaveURL(/\/discover$/);
+    await page.goto("/profile");
     await expect(page.getByRole("heading", { name: /Meera Nair/ })).toBeVisible();
     await expect(page.getByText("Content strategist · Example Media")).toBeVisible();
     await expect(page.getByText(/Mumbai · Bandra, Khar/)).toBeVisible();
     await expect(page.getByText("₹25,000 – ₹30,000 / month")).toBeVisible();
     await expect(page.getByRole("img", { name: "100% profile complete" })).toBeVisible();
-    await expect(page.getByText("Roommate matching is coming soon")).toBeVisible();
+    await expect(page.getByRole("link", { name: /Start discovering/ })).toBeVisible();
     await snap(page, "profile", test.info().project.name);
 
     // Edit profile

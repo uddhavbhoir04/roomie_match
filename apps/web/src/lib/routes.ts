@@ -10,10 +10,17 @@ export const ROUTES = {
   profile: "/profile",
   editProfile: "/profile/edit",
   editLifestyle: "/profile/lifestyle",
+  discover: "/discover",
+  discoverFilters: "/discover/filters",
+  matches: "/matches",
+  saved: "/saved-profiles",
 } as const;
 
-/** Where signed-in users with a complete profile land. Switch to "/discover" when matching ships (Phase 3). */
-export const HOME_ROUTE = ROUTES.profile;
+export const profileRoute = (userId: string) => `/discover/profile/${encodeURIComponent(userId)}`;
+export const matchRoute = (matchId: string) => `/matches/${encodeURIComponent(matchId)}`;
+
+/** Where signed-in users with a complete profile land. */
+export const HOME_ROUTE = ROUTES.discover;
 
 export const loginUrl = (next?: string) =>
   next && safeNextPath(next) ? `${ROUTES.login}?next=${encodeURIComponent(next)}` : ROUTES.login;

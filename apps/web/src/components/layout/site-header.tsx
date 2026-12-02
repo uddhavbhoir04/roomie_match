@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { Button } from "@/components/ui/button";
 import { mainNav } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
 
+import { AuthActions } from "./auth-actions";
 import { Logo } from "./logo";
 import { MobileNav } from "./mobile-nav";
 
@@ -48,17 +48,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <Button
-            asChild
-            variant="ghost"
-            size="lg"
-            className="hidden text-ink sm:inline-flex"
-          >
-            <Link href="/login">Login</Link>
-          </Button>
-          <Button asChild size="lg" className="hidden sm:inline-flex">
-            <Link href="/register">Get Started</Link>
-          </Button>
+          <AuthActions variant="header" />
           <MobileNav />
         </div>
       </div>

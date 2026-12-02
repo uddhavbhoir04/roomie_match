@@ -17,3 +17,7 @@ cross-cutting code shared by several modules (e.g. model associations in `models
 Phase 1 ships only the `health` module. Planned: `auth`, `users`, `profiles`, `lifestyle`,
 `locations`, `discovery`, `likes`, `matches`, `chat`, `verification`, `meetings`, `listings`,
 `reports`, `billing`.
+
+Testing Credentials
+- Email: rm-test.main@example.com
+- Password: TestPassword123
