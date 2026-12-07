@@ -99,7 +99,8 @@ Full list:
 | `COOKIE_DOMAIN` | — | Optional cookie domain |
 | `LOGIN_RATE_LIMIT_MAX` | `5` | Failed logins per IP + email per 15 min |
 | `AUTH_RATE_LIMIT_MAX` | `50` | Requests to `/auth/*` per IP per 15 min |
-| `DISCOVERY_ACTION_RATE_LIMIT_MAX` | `300` | Like/pass, save-profile and block actions per user per 15 min |
+| | `DISCOVERY_ACTION_RATE_LIMIT_MAX` | `300` | Like/pass, save-profile and block actions per user per 15 min |
+| `CHAT_MESSAGE_RATE_LIMIT_MAX` | `60` | Chat messages allowed per user per 1 min |
 | `DISCOVERY_CANDIDATE_POOL` | `500` | Max candidates scored per `GET /discovery` request (10–5000) |
 | `SEED_USER_PASSWORD` | `DemoPass123` | Password of the demo accounts created by the seeder |
 
@@ -154,6 +155,11 @@ All demo accounts use `SEED_USER_PASSWORD` (default `DemoPass123`). Seeders are 
 | `user_saved_profiles` | Phase 3A. Bookmarks; unique (`user_id`, `saved_user_id`) |
 | `user_blocks` | Phase 3A. Unique (`blocker_user_id`, `blocked_user_id`); respected in both directions everywhere |
 | `user_profile_views` | Phase 3A. One row per (viewer, viewed) with `view_count`, so repeat views don't inflate counts |
+| `conversations` | Phase 4A. One-to-one chat thread per mutual match (`uq_conversations_match_id`), `user_one_id < user_two_id` |
+| `messages` | Phase 4A. Chat messages (`TEXT`/`SYSTEM`), `client_message_id` idempotency key, `is_read` / `read_at`, soft delete |
+| `conversation_user_settings` | Phase 4A. Per-participant `last_read_message_id`, `muted`, and `hidden_at` (inbox hide without deleting shared history) |
+| `user_notifications` | Phase 4A. Private in-app notifications (`NEW_MATCH`, `NEW_MESSAGE`, `CHAT_ACTIVITY`) |
+| `user_reports` | Phase 4A. Safety reports (`INAPPROPRIATE_BEHAVIOUR`, `HARASSMENT`, `SPAM`, `FAKE_PROFILE`, `SCAM`, `OTHER`); reporter identity hidden |
 
 **Money:** budgets are stored as **whole rupees per month** in `INT UNSIGNED` columns (`budget_min ≤ budget_max` is enforced by a CHECK constraint and by validation). Payment amounts in later phases will use integer paise in their own tables.
 
@@ -759,6 +765,49 @@ Import [`postman/RoomieMatch.postman_collection.json`](postman/RoomieMatch.postm
 - Rate limits use an in-memory store, which is correct for one instance. Move to Redis before scaling horizontally.
 - Email and phone are not verified yet (`isEmailVerified` / `isPhoneVerified` stay `false`). There's no password reset flow yet.
 - Profile images are URLs only; uploads (S3/Cloudinary) come later.
+
+## Phase 4A: Chat, Socket.IO, Notifications & Safety
+
+### Conversation & Message REST Endpoints
+All endpoints require `Authorization: Bearer <accessToken>`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/chat/conversations` | List user's active (unhidden, unblocked) conversations with `otherParticipant`, `lastMessage`, `unreadCount`, and `totalUnreadCount`. Does **not** mark messages as read. |
+| `GET` | `/api/v1/chat/unread-count` | Get `totalUnreadCount` across all active conversations. |
+| `GET` | `/api/v1/chat/conversations/:conversationId` | Get conversation details after verifying participant & non-blocked status. |
+| `GET` | `/api/v1/chat/conversations/:conversationId/messages` | Paginated message history (`cursor` or `page`/`limit`), returned in chronological order. |
+| `POST` | `/api/v1/chat/conversations/:conversationId/messages` | Send a text message (`{ message, clientMessageId? }`). Rate-limited (`CHAT_MESSAGE_RATE_LIMIT_MAX` / min). Rejects unmatched (`403 CONVERSATION_READ_ONLY`) or blocked (`404`) pairs. |
+| `POST` | `/api/v1/chat/conversations/:conversationId/read` | Mark all unread messages from the other participant as read and update `lastReadMessageId`. |
+| `DELETE` | `/api/v1/chat/conversations/:conversationId` | Hide conversation from requester's inbox (`hidden_at`) without deleting shared history. Reappears if a new message arrives. |
+
+### Notifications Endpoints
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/notifications` | List private notifications (`page`, `limit`, `unreadOnly`). |
+| `GET` | `/api/v1/notifications/unread-count` | Get unread notification count. |
+| `PATCH` | `/api/v1/notifications/:notificationId/read` | Mark one notification as read. |
+| `PATCH` | `/api/v1/notifications/read-all` | Mark all unread notifications as read. |
+
+### Safety Endpoints (`/api/v1/users`)
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/api/v1/users/:userId/block` | Block a user (idempotent, sets any match to `blocked`, hides both users from discovery & chat). |
+| `DELETE` | `/api/v1/users/:userId/block` | Unblock a user (ended match stays ended). |
+| `GET` | `/api/v1/users/blocked` | List users blocked by the requester. |
+| `POST` | `/api/v1/users/:userId/report` | Report a user (`reason`: `INAPPROPRIATE_BEHAVIOUR`, `HARASSMENT`, `SPAM`, `FAKE_PROFILE`, `SCAM`, `OTHER`, `description`: 10–2000 chars). Reporter identity is never exposed. |
+
+### Socket.IO Events
+Connect with JWT in `handshake.auth.token` (or `Authorization: Bearer <token>` header). Unauthenticated, expired, or suspended connections are rejected.
+
+- **Client → Server:**
+  - `conversation:join` `{ conversationId }` — verifies participant & non-blocked status before joining room.
+  - `conversation:leave` `{ conversationId }` — leaves room and stops any active typing indicator.
+  - `message:send` `{ conversationId, message, clientMessageId? }` — rate-limited, persists to MySQL first, emits `message:sent` to sender and `message:new` / `conversation:updated` / `notification:new`.
+  - `message:read` `{ conversationId }` — marks unread messages read and emits `message:read` + `conversation:updated`.
+  - `typing:start` `{ conversationId }` — broadcasts to the other participant only (not saved in MySQL).
+  - `typing:stop` `{ conversationId }` — broadcasts to the other participant only; auto-emitted on `disconnect`.
+- **Server → Client:** `message:new`, `message:sent`, `message:read`, `typing:start`, `typing:stop`, `notification:new`, `conversation:updated`.
 - `age` is stored as a number and doesn't advance on its own. Consider collecting date of birth before launch.
 - **Discovery is computed per request.** There's no Redis, so nothing is cached. Each request scores at most `DISCOVERY_CANDIDATE_POOL` (default 500) prefiltered candidates, newest accounts first. That's fine at launch scale; see `docs/MATCHING.md` for the Redis plan.
 - **Offset pagination** (per the Phase 3A spec) can shift after likes/passes; swipe clients should re-request page 1.

@@ -1,8 +1,11 @@
 import { sequelize } from "../database/sequelize.js";
 
+import { Conversation } from "./conversation.js";
+import { ConversationUserSetting } from "./conversation-user-setting.js";
 import { LifestylePreference } from "./lifestyle-preference.js";
 import { LifestyleProfile } from "./lifestyle-profile.js";
 import { canonicalPair, Match } from "./match.js";
+import { Message, type MessageType } from "./message.js";
 import { ProfileView } from "./profile-view.js";
 import { RefreshToken } from "./refresh-token.js";
 import { SavedProfile } from "./saved-profile.js";
@@ -10,7 +13,9 @@ import { User } from "./user.js";
 import { UserBlock } from "./user-block.js";
 import { UserLike } from "./user-like.js";
 import { UserLocation } from "./user-location.js";
+import { UserNotification, type NotificationType } from "./user-notification.js";
 import { UserProfile } from "./user-profile.js";
+import { UserReport } from "./user-report.js";
 
 User.initModel(sequelize);
 UserProfile.initModel(sequelize);
@@ -23,6 +28,11 @@ Match.initModel(sequelize);
 SavedProfile.initModel(sequelize);
 UserBlock.initModel(sequelize);
 ProfileView.initModel(sequelize);
+Conversation.initModel(sequelize);
+Message.initModel(sequelize);
+ConversationUserSetting.initModel(sequelize);
+UserNotification.initModel(sequelize);
+UserReport.initModel(sequelize);
 
 User.hasOne(UserProfile, { foreignKey: "userId", as: "profile", onDelete: "CASCADE" });
 UserProfile.belongsTo(User, { foreignKey: "userId", as: "user" });
@@ -55,4 +65,10 @@ export {
   SavedProfile,
   UserBlock,
   ProfileView,
+  Conversation,
+  Message,
+  ConversationUserSetting,
+  UserNotification,
+  UserReport,
 };
+export type { MessageType, NotificationType };

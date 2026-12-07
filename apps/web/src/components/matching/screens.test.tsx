@@ -77,7 +77,7 @@ describe("Full profile page", () => {
     let blocked = 0;
     server.use(
       http.get(`${API}/v1/discovery/profiles/:id`, () => ok(detail())),
-      http.post(`${API}/v1/blocks/:id`, () => {
+      http.post(`${API}/v1/users/:id/block`, () => {
         blocked++;
         return ok(null, "User blocked", 201);
       }),
@@ -92,12 +92,23 @@ describe("Full profile page", () => {
     expect(blocked).toBe(1);
   });
 
-  it("is honest that reporting isn't available yet", async () => {
-    server.use(http.get(`${API}/v1/discovery/profiles/:id`, () => ok(detail())));
+  it("submits a confidential safety report", async () => {
+    let reported = false;
+    server.use(
+      http.get(`${API}/v1/discovery/profiles/:id`, () => ok(detail())),
+      http.post(`${API}/v1/users/:id/report`, () => {
+        reported = true;
+        return ok({ report: { reportId: uid(99), reason: "INAPPROPRIATE_BEHAVIOUR", status: "open", createdAt: "2026-12-07T00:00:00.000Z" } }, "Report submitted", 201);
+      }),
+    );
     const user = userEvent.setup();
     renderInShell(<ProfileView userId={uid(1)} />);
     await user.click(await screen.findByRole("button", { name: "Report" }));
-    expect(await screen.findByRole("heading", { name: "Reporting is coming soon" })).toBeInTheDocument();
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("heading", { name: "Report Rohan D." })).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText("Details"), "Sent inappropriate messages in chat.");
+    await user.click(within(dialog).getByRole("button", { name: "Submit report" }));
+    await waitFor(() => expect(reported).toBe(true));
   });
 });
 
@@ -130,7 +141,7 @@ describe("Matches page", () => {
     const user = userEvent.setup();
     renderInShell(<MatchesScreen />);
     await user.click(await screen.findByRole("button", { name: "Load more matches" }));
-    await waitFor(() => expect(screen.getAllByRole("link", { name: /View match details/ })).toHaveLength(3));
+    await waitFor(() => expect(screen.getAllByRole("link", { name: /View match/ })).toHaveLength(3));
     expect(screen.queryByRole("button", { name: "Load more matches" })).not.toBeInTheDocument();
   });
 
@@ -142,10 +153,15 @@ describe("Matches page", () => {
 });
 
 describe("Match detail page", () => {
-  it("shows the match, a coming-soon chat (never faked) and unmatches after confirmation", async () => {
+  it("shows the match, links to conversation, and unmatches after confirmation", async () => {
+    const convId = uid(300);
     server.use(
-      http.get(`${API}/v1/matches/:id`, () => ok({ match: { ...matchSummary(), compatibility: compatibility(86), user: card(1, { companyName: "Acme Labs" }) } })),
-      http.delete(`${API}/v1/matches/:id`, () => ok({ match: matchSummary({ status: "unmatched", endedAt: "2026-12-02T11:00:00.000Z", endedByMe: true }) })),
+      http.get(`${API}/v1/matches/:id`, () =>
+        ok({ match: { ...matchSummary({ conversationId: convId }), compatibility: compatibility(86), user: card(1, { companyName: "Acme Labs" }) } }),
+      ),
+      http.delete(`${API}/v1/matches/:id`, () =>
+        ok({ match: matchSummary({ conversationId: convId, status: "unmatched", endedAt: "2026-12-02T11:00:00.000Z", endedByMe: true }) }),
+      ),
     );
     const user = userEvent.setup();
     renderInShell(<MatchDetailScreen matchId={MATCH_ID} />);
@@ -153,8 +169,7 @@ describe("Match detail page", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Rohan D., 26" })).toBeInTheDocument();
     expect(screen.getByText("Acme Labs")).toBeInTheDocument();
     expect(screen.getByText(/88% compatible at the time/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Start conversation/ })).toBeDisabled();
-    expect(screen.getAllByText("Coming soon").length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: /Open conversation/ })).toHaveAttribute("href", `/chat/${convId}`);
 
     await user.click(screen.getByRole("button", { name: "Unmatch" }));
     await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Unmatch" }));

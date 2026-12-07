@@ -164,7 +164,7 @@ export function ProfileView({ userId }: { userId: string }) {
           <ProfileAbout profile={profile} sharedHobbies={sharedHobbies} />
 
           <div className="flex flex-wrap justify-center gap-2 border-t border-border pt-4">
-            <ReportDialog name={profile.displayName} triggerClassName="text-ink-soft" />
+            <ReportDialog userId={profile.userId} name={profile.displayName} triggerClassName="text-ink-soft" />
             <BlockDialog
               name={profile.displayName}
               pending={pending[profile.userId] === "BLOCK"}

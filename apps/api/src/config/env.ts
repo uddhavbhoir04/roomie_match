@@ -53,6 +53,8 @@ const envSchema = z
     AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(50),
     /** Like/pass, save and block actions allowed per user. */
     DISCOVERY_ACTION_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
+    /** Chat messages allowed per user per 1-minute window. */
+    CHAT_MESSAGE_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(60),
 
     // ---- Matching ----
     /** Max candidates scored per discovery request (no Redis cache yet; see docs/MATCHING.md). */

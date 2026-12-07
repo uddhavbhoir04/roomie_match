@@ -6,7 +6,7 @@ RoomieMatch is an India-first, lifestyle-based roommate matching platform. Inste
 
 Launching first in **Mumbai**: Andheri, Powai, Bandra, Thane and Navi Mumbai.
 
-**Current status: Phase 3B complete — discovery and matching, end to end.**
+**Current status: Phase 4A complete — backend real-time chat, notifications, and safety APIs.**
 - **Phase 1:** product docs, design system and landing page.
 - **Phase 2:** accounts, onboarding and profiles, end to end (API in 2A, screens in 2B).
 - **Phase 3:** roommate discovery, compatibility scoring with hard constraints, like/pass, mutual matches, saved profiles, blocking and stats — API in 3A, screens in 3B (swipe deck, filters, full profiles, match screen, matches and saved lists).
@@ -257,8 +257,8 @@ Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#11-deployment).
 | **2B ✅** | Frontend: signup/login, 7-step onboarding, profile dashboard and editing, wired to the API; unit, component and e2e tests |
 | **3A ✅** | Backend matching engine: discovery, weighted bidirectional scoring, hard constraints, like/pass, mutual matches, unmatch, saved profiles, blocking, stats |
 | **3B ✅** | Frontend: swipe discovery deck (mouse, touch, keyboard), filters, compatibility breakdown, full profiles, mutual-match screen, matches, saved profiles, block |
-| next | Reporting and admin moderation, Redis caching, photo uploads |
-| 4 | Real-time chat (Socket.IO), notifications |
+| **4A ✅** | Backend real-time chat (Socket.IO + REST), read receipts, typing indicators, in-app notifications, user reporting & `/users/:userId/block` |
+| next | Phase 4B (frontend chat & notifications UI), Redis caching, photo uploads |
 | 5 | ID verification partner, meeting scheduler, post-meeting decisions |
 | 6 | Room listings & images, listing managers |
 | 7 | Razorpay: premium subscriptions, featured & verified listings |
@@ -268,3 +268,22 @@ Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#11-deployment).
 - The roommate cards on the landing page are **fictional demo profiles** with illustrated avatars; their match scores are examples.
 - Trust & safety features (phone/ID verification, verified listings, safe meetings, report/block) are presented as **planned**, not live.
 - Contact email and social links in `apps/web/src/lib/site-config.ts` are placeholders to replace before launch.
+
+
+
+(all share password TestPassword123):
+
+Best for testing 2-user real-time chat (in a normal + incognito browser):
+
+rm-test.main@example.com (Main user)
+rm-test.ananya@example.com (Already mutually matched with main)
+rm-test.meera@example.com (Already likes main — liking her creates an instant match + conversation)
+
+Other seeded accounts:
+
+rm-test.zara@example.com (Already likes main)
+rm-test.kabir@example.com
+rm-test.nisha@example.com
+rm-test.dev@example.com
+rm-test.rohit@example.com
+rm-test.incomplete@example.com (Registered only — redirects to onboarding)

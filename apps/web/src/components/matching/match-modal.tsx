@@ -5,10 +5,9 @@ import { motion, useReducedMotion } from "motion/react";
 import { Heart, MessageCircle } from "lucide-react";
 import { useLayoutEffect } from "react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { matchRoute } from "@/lib/routes";
+import { chatRoute, matchRoute } from "@/lib/routes";
 import type { MatchEvent } from "@/hooks/use-profile-actions";
 
 import { ProfilePhoto } from "./profile-photo";
@@ -92,15 +91,19 @@ export function MatchModal({
 
             <div className="mt-6 space-y-2.5">
               <Button asChild size="xl" className="w-full">
-                <Link href={matchRoute(event.matchId)} onClick={onClose} aria-describedby="match-chat-note">
+                <Link
+                  href={event.conversationId ? chatRoute(event.conversationId) : matchRoute(event.matchId)}
+                  onClick={onClose}
+                >
                   <MessageCircle data-icon="inline-start" aria-hidden="true" />
-                  Start conversation
+                  Message {event.profile.displayName}
                 </Link>
               </Button>
-              <p id="match-chat-note" className="flex items-center justify-center gap-1.5 text-xs text-ink-soft">
-                <Badge variant="lavender">Chat coming soon</Badge>
-                Opens your match page for now.
-              </p>
+              <Button asChild variant="outline" size="lg" className="w-full">
+                <Link href={matchRoute(event.matchId)} onClick={onClose}>
+                  View match details
+                </Link>
+              </Button>
               <Button type="button" variant="ghost" size="lg" className="w-full" onClick={onClose}>
                 Keep discovering
               </Button>

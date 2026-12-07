@@ -10,9 +10,10 @@
  */
 import { Op, QueryTypes } from "sequelize";
 
-import { Match, sequelize } from "../../models/index.js";
+import { Conversation, Match, sequelize } from "../../models/index.js";
 import { AppError } from "../../utils/app-error.js";
 import { buildPagination, offsetOf } from "../../utils/pagination.js";
+import { ensureConversationForMatch } from "../chat/chat.service.js";
 import { compatibility } from "../matching/matching.service.js";
 import { serializeProfileCard } from "../matching/profile-card.serializer.js";
 import { loadSubject, loadSubjects } from "../matching/subjects.repository.js";
@@ -20,9 +21,10 @@ import type { ListMatchesQuery } from "./matches.validator.js";
 
 const otherUserId = (m: Match, me: number) => Number(Number(m.userOneId) === me ? m.userTwoId : m.userOneId);
 
-function summary(m: Match, me: number) {
+function summary(m: Match, me: number, conversationId?: string | null) {
   return {
     matchId: m.publicId,
+    ...(conversationId !== undefined ? { conversationId } : {}),
     status: m.status,
     compatibilityScoreAtMatch: m.compatibilityScoreAtMatch,
     matchedAt: m.matchedAt.toISOString(),
@@ -57,12 +59,16 @@ export async function listMatches(userId: number, q: ListMatchesQuery) {
   const matches = ids.length ? await Match.findAll({ where: { id: { [Op.in]: ids } } }) : [];
   const byId = new Map(matches.map((m) => [Number(m.id), m]));
   const subjects = await loadSubjects(matches.map((m) => otherUserId(m, userId)));
+  const convs = ids.length
+    ? await Conversation.findAll({ where: { matchId: { [Op.in]: ids } }, attributes: ["matchId", "publicId"] })
+    : [];
+  const convByMatchId = new Map(convs.map((c) => [Number(c.matchId), c.publicId]));
 
   const items = ids.flatMap((id) => {
     const m = byId.get(id);
     const other = m ? subjects.get(otherUserId(m, userId)) : undefined;
     if (!m || !other) return [];
-    return [{ ...summary(m, userId), user: serializeProfileCard(other, { matched: true }) }];
+    return [{ ...summary(m, userId, convByMatchId.get(id) ?? null), user: serializeProfileCard(other, { matched: true }) }];
   });
 
   return { matches: items, pagination: buildPagination(q.page, q.limit, Number(countRow?.total ?? 0)) };
@@ -83,11 +89,15 @@ async function findOwnMatch(userId: number, matchId: string) {
 
 export async function getMatch(userId: number, matchId: string) {
   const match = await findOwnMatch(userId, matchId);
-  const [me, other] = await Promise.all([loadSubject(userId), loadSubject(otherUserId(match, userId))]);
+  const [me, other, conv] = await Promise.all([
+    loadSubject(userId),
+    loadSubject(otherUserId(match, userId)),
+    ensureConversationForMatch(match),
+  ]);
   if (!me || !other) throw AppError.notFound("Match not found");
   return {
     match: {
-      ...summary(match, userId),
+      ...summary(match, userId, conv.publicId),
       // Live breakdown from current answers; the snapshot above is what the score was when you matched.
       compatibility: compatibility(me, other),
       user: serializeProfileCard(other, { matched: true }),

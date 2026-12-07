@@ -110,6 +110,8 @@ export function signedInWithCompleteProfile(profile = myProfile()) {
     http.get(`${API}/v1/saved-profiles`, () => ok({ profiles: [], pagination: pagination(0, 1, 50) })),
     http.get(`${API}/v1/discovery/stats`, () => ok({ totalLikesReceived: 0, totalMatches: 0, totalProfilesViewed: 0, totalSavedProfiles: 0 })),
     http.get(`${API}/v1/lifestyle/me`, () => fail(404, "NOT_FOUND", "Lifestyle not found")),
+    http.get(`${API}/v1/chat/unread-count`, () => ok({ totalUnreadCount: 0 })),
+    http.get(`${API}/v1/notifications/unread-count`, () => ok({ unreadCount: 0 })),
   );
 }
 

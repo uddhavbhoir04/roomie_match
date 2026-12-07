@@ -13,11 +13,14 @@ export const ROUTES = {
   discover: "/discover",
   discoverFilters: "/discover/filters",
   matches: "/matches",
+  chat: "/chat",
+  notifications: "/notifications",
   saved: "/saved-profiles",
 } as const;
 
 export const profileRoute = (userId: string) => `/discover/profile/${encodeURIComponent(userId)}`;
 export const matchRoute = (matchId: string) => `/matches/${encodeURIComponent(matchId)}`;
+export const chatRoute = (conversationId: string) => `/chat/${encodeURIComponent(conversationId)}`;
 
 /** Where signed-in users with a complete profile land. */
 export const HOME_ROUTE = ROUTES.discover;

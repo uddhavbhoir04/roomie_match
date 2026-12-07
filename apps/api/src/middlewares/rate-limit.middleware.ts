@@ -46,3 +46,32 @@ export const loginRateLimiter = rateLimit({
   },
   handler: tooMany("Too many failed login attempts. Please try again in 15 minutes."),
 });
+
+const CHAT_WINDOW_MS = 60 * 1000;
+
+/** Chat message sends per authenticated user per 1-minute window. Mount after requireAuth. */
+export const chatMessageLimiter = rateLimit({
+  windowMs: CHAT_WINDOW_MS,
+  limit: env.CHAT_MESSAGE_RATE_LIMIT_MAX,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  keyGenerator: (req) => `chat:${req.auth?.userId ?? ipKeyGenerator(req.ip ?? "unknown")}`,
+  handler: tooMany("You are sending messages too quickly. Please slow down."),
+});
+
+/** Lightweight per-user sliding-window limiter for Socket.IO `message:send` events. */
+const socketMessageBuckets = new Map<number, { count: number; resetAt: number }>();
+
+export function allowSocketMessage(userId: number): boolean {
+  const now = Date.now();
+  const bucket = socketMessageBuckets.get(userId);
+  if (!bucket || now >= bucket.resetAt) {
+    socketMessageBuckets.set(userId, { count: 1, resetAt: now + CHAT_WINDOW_MS });
+    return true;
+  }
+  if (bucket.count >= env.CHAT_MESSAGE_RATE_LIMIT_MAX) {
+    return false;
+  }
+  bucket.count += 1;
+  return true;
+}

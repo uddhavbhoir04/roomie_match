@@ -1,6 +1,6 @@
 "use client";
 
-import { HeartHandshake, Loader2, RefreshCw } from "lucide-react";
+import { HeartHandshake, Loader2, MessageCircle, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { errorMessage } from "@/lib/api/errors";
 import { formatDateTime } from "@/lib/roommate-display";
-import { matchRoute, ROUTES } from "@/lib/routes";
+import { chatRoute, matchRoute, ROUTES } from "@/lib/routes";
 import type { MatchListItem } from "@/schemas/matching";
 import { getMatches, type MatchStatusFilter } from "@/services/matches.service";
 
@@ -25,7 +25,7 @@ export function MatchesScreen() {
     <div>
       <PageHeading
         title="Your matches"
-        description="People who liked you back. Chat arrives soon — until then, view each match for details."
+        description="People who liked you back. Start a conversation to discuss flatshare expectations."
         actions={
           <div className="w-64">
             <SegmentedControl
@@ -100,7 +100,16 @@ function MatchesList({ status }: { status: MatchStatusFilter }) {
             badge={m.status !== "active" ? <Badge variant="sand" className="mb-1">{m.endedByMe ? "You unmatched" : "Match ended"}</Badge> : null}
             meta={<>Matched {formatDateTime(m.matchedAt)}</>}
           >
-            <LinkButton href={matchRoute(m.matchId)}>View match details</LinkButton>
+            <div className={m.status === "active" && m.conversationId ? "grid grid-cols-2 gap-2" : "flex"}>
+              {m.status === "active" && m.conversationId ? (
+                <LinkButton href={chatRoute(m.conversationId)} variant="default">
+                  <MessageCircle data-icon="inline-start" aria-hidden="true" /> Message
+                </LinkButton>
+              ) : null}
+              <LinkButton href={matchRoute(m.matchId)}>
+                View match
+              </LinkButton>
+            </div>
           </PersonCard>
         ))}
       </ul>

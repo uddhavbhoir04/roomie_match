@@ -20,6 +20,14 @@
     {
       "key": "matchId",
       "value": ""
+    },
+    {
+      "key": "conversationId",
+      "value": ""
+    },
+    {
+      "key": "notificationId",
+      "value": ""
     }
   ],
   "item": [
@@ -1474,6 +1482,129 @@
                 "{{targetUserId}}"
               ]
             }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chat (Phase 4A)",
+      "item": [
+        {
+          "name": "List conversations",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "url": { "raw": "{{baseUrl}}/v1/chat/conversations", "host": ["{{baseUrl}}"], "path": ["v1", "chat", "conversations"] }
+          }
+        },
+        {
+          "name": "Get unread message count",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "url": { "raw": "{{baseUrl}}/v1/chat/unread-count", "host": ["{{baseUrl}}"], "path": ["v1", "chat", "unread-count"] }
+          }
+        },
+        {
+          "name": "Get conversation messages",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "url": { "raw": "{{baseUrl}}/v1/chat/conversations/{{conversationId}}/messages?limit=30", "host": ["{{baseUrl}}"], "path": ["v1", "chat", "conversations", "{{conversationId}}", "messages"], "query": [{ "key": "limit", "value": "30" }] }
+          }
+        },
+        {
+          "name": "Send message",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "body": { "mode": "raw", "raw": "{\n  \"message\": \"Hi! I saw your profile. Are you still looking for a flatmate?\"\n}" },
+            "url": { "raw": "{{baseUrl}}/v1/chat/conversations/{{conversationId}}/messages", "host": ["{{baseUrl}}"], "path": ["v1", "chat", "conversations", "{{conversationId}}", "messages"] }
+          }
+        },
+        {
+          "name": "Mark conversation as read",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "url": { "raw": "{{baseUrl}}/v1/chat/conversations/{{conversationId}}/read", "host": ["{{baseUrl}}"], "path": ["v1", "chat", "conversations", "{{conversationId}}", "read"] }
+          }
+        },
+        {
+          "name": "Hide conversation",
+          "request": {
+            "method": "DELETE",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "url": { "raw": "{{baseUrl}}/v1/chat/conversations/{{conversationId}}", "host": ["{{baseUrl}}"], "path": ["v1", "chat", "conversations", "{{conversationId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notifications (Phase 4A)",
+      "item": [
+        {
+          "name": "List notifications",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "url": { "raw": "{{baseUrl}}/v1/notifications", "host": ["{{baseUrl}}"], "path": ["v1", "notifications"] }
+          }
+        },
+        {
+          "name": "Get unread notifications count",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "url": { "raw": "{{baseUrl}}/v1/notifications/unread-count", "host": ["{{baseUrl}}"], "path": ["v1", "notifications", "unread-count"] }
+          }
+        },
+        {
+          "name": "Mark notification read",
+          "request": {
+            "method": "PATCH",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "url": { "raw": "{{baseUrl}}/v1/notifications/{{notificationId}}/read", "host": ["{{baseUrl}}"], "path": ["v1", "notifications", "{{notificationId}}", "read"] }
+          }
+        },
+        {
+          "name": "Mark all notifications read",
+          "request": {
+            "method": "PATCH",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "url": { "raw": "{{baseUrl}}/v1/notifications/read-all", "host": ["{{baseUrl}}"], "path": ["v1", "notifications", "read-all"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Safety (Phase 4A)",
+      "item": [
+        {
+          "name": "Report user",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"INAPPROPRIATE_BEHAVIOUR\",\n  \"description\": \"The user sent inappropriate messages.\"\n}" },
+            "url": { "raw": "{{baseUrl}}/v1/users/{{targetUserId}}/report", "host": ["{{baseUrl}}"], "path": ["v1", "users", "{{targetUserId}}", "report"] }
+          }
+        },
+        {
+          "name": "Block user (/users)",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "url": { "raw": "{{baseUrl}}/v1/users/{{targetUserId}}/block", "host": ["{{baseUrl}}"], "path": ["v1", "users", "{{targetUserId}}", "block"] }
+          }
+        },
+        {
+          "name": "List blocked users (/users)",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "url": { "raw": "{{baseUrl}}/v1/users/blocked", "host": ["{{baseUrl}}"], "path": ["v1", "users", "blocked"] }
           }
         }
       ]

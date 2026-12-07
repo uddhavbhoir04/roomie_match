@@ -13,7 +13,7 @@ import { useProfileActions } from "@/hooks/use-profile-actions";
 import { useResource } from "@/hooks/use-resource";
 import { ApiError, errorMessage } from "@/lib/api/errors";
 import { formatDateTime } from "@/lib/roommate-display";
-import { ROUTES } from "@/lib/routes";
+import { chatRoute, ROUTES } from "@/lib/routes";
 import { getMatch, unmatch } from "@/services/matches.service";
 
 import { CompatibilityPanel } from "./compatibility";
@@ -105,17 +105,27 @@ export function MatchDetailScreen({ matchId }: { matchId: string }) {
               </span>
               <div>
                 <h2 id="chat-title" className="flex flex-wrap items-center gap-2 text-lg font-bold">
-                  Conversation <Badge variant="lavender">Coming soon</Badge>
+                  Conversation
                 </h2>
                 <p className="mt-1 text-sm text-white/75">
-                  In-app chat is the next thing we&apos;re building. You&apos;ll be able to message {name} right here — no phone numbers
-                  shared until you choose to.
+                  {active
+                    ? `Message ${name} directly in RoomieMatch to discuss move-in dates, budget split, and house rules.`
+                    : "This match has ended, so new messages cannot be sent."}
                 </p>
               </div>
             </div>
-            <Button size="lg" className="mt-4 w-full sm:w-auto" disabled>
-              <MessageCircle data-icon="inline-start" aria-hidden="true" /> Start conversation
-            </Button>
+            {m.conversationId ? (
+              <Button asChild size="lg" className="mt-4 w-full sm:w-auto">
+                <Link href={chatRoute(m.conversationId)}>
+                  <MessageCircle data-icon="inline-start" aria-hidden="true" />{" "}
+                  {active ? "Open conversation" : "View conversation history"}
+                </Link>
+              </Button>
+            ) : (
+              <Button size="lg" className="mt-4 w-full sm:w-auto" disabled>
+                <MessageCircle data-icon="inline-start" aria-hidden="true" /> Conversation unavailable
+              </Button>
+            )}
           </section>
 
           <CompatibilityPanel compatibility={m.compatibility} title="Compatibility today" className="lg:hidden" />
@@ -127,7 +137,7 @@ export function MatchDetailScreen({ matchId }: { matchId: string }) {
                 <HeartCrack data-icon="inline-start" aria-hidden="true" /> Unmatch
               </Button>
             ) : null}
-            <ReportDialog name={name} triggerClassName="text-ink-soft" />
+            <ReportDialog userId={m.user.userId} name={name} triggerClassName="text-ink-soft" />
             <BlockDialog
               name={name}
               pending={pending[m.user.userId] === "BLOCK"}

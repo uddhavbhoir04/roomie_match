@@ -116,6 +116,7 @@ export const actionResponseSchema = z.object({
   match: z
     .object({
       matchId: z.string(),
+      conversationId: z.string().optional(),
       compatibilityScore: z.number(),
       matchedAt: z.string(),
     })
@@ -133,6 +134,7 @@ export const MATCH_STATUSES = ["active", "unmatched", "blocked"] as const;
 
 export const matchSummarySchema = z.object({
   matchId: z.string(),
+  conversationId: z.string().nullable().optional(),
   status: z.enum(MATCH_STATUSES),
   compatibilityScoreAtMatch: z.number(),
   matchedAt: z.string(),

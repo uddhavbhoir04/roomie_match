@@ -41,6 +41,18 @@ Phase 1: health. Phase 2A: auth, profile, lifestyle. Phase 3A: discovery, matche
 | GET | `/api/v1/saved-profiles` | Bearer |
 | POST / DELETE | `/api/v1/blocks/{userId}` | Bearer |
 | GET | `/api/v1/blocks` | Bearer |
+| GET | `/api/v1/chat/conversations` | Bearer |
+| GET / DELETE | `/api/v1/chat/conversations/{conversationId}` | Bearer |
+| GET / POST | `/api/v1/chat/conversations/{conversationId}/messages` | Bearer |
+| POST | `/api/v1/chat/conversations/{conversationId}/read` | Bearer |
+| GET | `/api/v1/chat/unread-count` | Bearer |
+| GET | `/api/v1/notifications` | Bearer |
+| GET | `/api/v1/notifications/unread-count` | Bearer |
+| PATCH | `/api/v1/notifications/{notificationId}/read` | Bearer |
+| PATCH | `/api/v1/notifications/read-all` | Bearer |
+| POST / DELETE | `/api/v1/users/{userId}/block` | Bearer |
+| GET | `/api/v1/users/blocked` | Bearer |
+| POST | `/api/v1/users/{userId}/report` | Bearer |
 
 `{userId}` and `{matchId}` are public UUIDs. Phase 3A follows its spec where it differs from the general guidance below:
 - unmatching is `DELETE /matches/{matchId}`, which changes the status and never deletes the row;
@@ -108,7 +120,7 @@ Phase 1: health. Phase 2A: auth, profile, lifestyle. Phase 3A: discovery, matche
 ```
 
 - `errors` is always an array of `{ field, message }`. `field` is a dot path (`preferences.1.preferenceValue`), or `null` for request-level errors; the array is empty when nothing is field-specific.
-- `code` is stable and machine-readable; clients branch on `code`, never on `message`. Codes in use: `BAD_REQUEST`, `VALIDATION_ERROR`, `AUTH_TOKEN_MISSING`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `INVALID_CREDENTIALS`, `REFRESH_TOKEN_INVALID`, `ACCOUNT_SUSPENDED`, `ORIGIN_NOT_ALLOWED`, `FORBIDDEN`, `NOT_FOUND`, `EMAIL_TAKEN`, `PHONE_TAKEN`, `CONFLICT`, `PROFILE_INCOMPLETE` (403: discovery needs a complete profile), `ALREADY_MATCHED` (409), `PAYLOAD_TOO_LARGE`, `RATE_LIMITED`, `SERVICE_UNAVAILABLE`, `INTERNAL_ERROR`.
+- `code` is stable and machine-readable; clients branch on `code`, never on `message`. Codes in use: `BAD_REQUEST`, `VALIDATION_ERROR`, `AUTH_TOKEN_MISSING`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `INVALID_CREDENTIALS`, `REFRESH_TOKEN_INVALID`, `ACCOUNT_SUSPENDED`, `ORIGIN_NOT_ALLOWED`, `FORBIDDEN`, `NOT_FOUND`, `EMAIL_TAKEN`, `PHONE_TAKEN`, `CONFLICT`, `PROFILE_INCOMPLETE` (403: discovery needs a complete profile), `ALREADY_MATCHED` (409), `CONVERSATION_READ_ONLY` (403: cannot send messages in an ended match), `PAYLOAD_TOO_LARGE`, `RATE_LIMITED`, `SERVICE_UNAVAILABLE`, `INTERNAL_ERROR`.
 - `requestId` matches the `X-Request-Id` response header and the server logs; include it in support tickets.
 - 500 responses hide internal details in production. Stack traces and SQL are never returned.
 - Implemented in `src/utils/api-response.ts` (`sendSuccess`, `sendError`) and `src/middlewares/error-handler.ts`.

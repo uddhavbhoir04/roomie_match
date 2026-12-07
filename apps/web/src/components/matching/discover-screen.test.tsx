@@ -72,7 +72,7 @@ describe("Discover screen", () => {
     deck(card(1), card(2));
     server.use(
       http.post(`${API}/v1/discovery/action`, () =>
-        ok({ action: "LIKE", isMatch: true, match: { matchId: "9ab0c1d2-0000-4000-8000-000000000001", compatibilityScore: 91, matchedAt: "2026-12-02T10:00:00.000Z" } }, "It's a match!"),
+        ok({ action: "LIKE", isMatch: true, match: { matchId: "9ab0c1d2-0000-4000-8000-000000000001", conversationId: "c0000000-0000-4000-8000-000000000001", compatibilityScore: 91, matchedAt: "2026-12-02T10:00:00.000Z" } }, "It's a match!"),
       ),
     );
     const user = userEvent.setup();
@@ -83,9 +83,8 @@ describe("Discover screen", () => {
     expect(within(dialog).getByRole("heading", { name: "It's a Match!" })).toBeInTheDocument();
     expect(within(dialog).getByText("You both think you could make great flatmates.")).toBeInTheDocument();
     expect(within(dialog).getByText("91% compatible with Rohan D.")).toBeInTheDocument();
-    expect(within(dialog).getByRole("link", { name: /Start conversation/ })).toHaveAttribute("href", "/matches/9ab0c1d2-0000-4000-8000-000000000001");
-    expect(within(dialog).getByText("Chat coming soon")).toBeInTheDocument();
-    expect(within(dialog).getByRole("link", { name: /Start conversation/ })).toHaveAccessibleDescription(/Chat coming soon/);
+    expect(within(dialog).getByRole("link", { name: /Message Rohan D\./ })).toHaveAttribute("href", "/chat/c0000000-0000-4000-8000-000000000001");
+    expect(within(dialog).getByRole("link", { name: /View match details/ })).toHaveAttribute("href", "/matches/9ab0c1d2-0000-4000-8000-000000000001");
 
     await user.click(within(dialog).getByRole("button", { name: "Keep discovering" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());

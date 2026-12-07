@@ -437,6 +437,16 @@ Indexes: `uq_listing_images_key (storage_key)`, `idx_listing_images_order (listi
 
 All FKs cascade from `users`.
 
+### 4.10b `conversations`, `messages`, `conversation_user_settings`, `user_notifications`, `user_reports` *(Phase 4A, implemented)*
+
+| Table | Purpose & Key Columns | Keys & Rules |
+|---|---|---|
+| `conversations` | `public_id` (UUID), `match_id`, `user_one_id`, `user_two_id`, `last_message_id`, `last_message_at` | `UNIQUE (public_id)`, `UNIQUE (match_id)` (1 conversation per match), `CHECK (user_one_id < user_two_id)`, `KEY (user_one_id, last_message_at)`, `KEY (user_two_id, last_message_at)` |
+| `messages` | `public_id` (UUID), `conversation_id`, `sender_id`, `message_type` (`TEXT`/`SYSTEM`), `message_content`, `client_message_id`, `is_read`, `read_at`, `deleted_at` | `UNIQUE (public_id)`, `UNIQUE (conversation_id, sender_id, client_message_id)` (idempotency), `KEY (conversation_id, id)` (cursor pagination), `KEY (conversation_id, sender_id, is_read)` |
+| `conversation_user_settings` | `conversation_id`, `user_id`, `last_read_message_id`, `muted`, `hidden_at` | `UNIQUE (conversation_id, user_id)`, `KEY (user_id, hidden_at)`. `hidden_at` hides a thread from one user's inbox without deleting shared history. |
+| `user_notifications` | `public_id` (UUID), `user_id`, `type` (`NEW_MATCH`/`NEW_MESSAGE`/`CHAT_ACTIVITY`), `title`, `body`, `reference_id`, `is_read`, `read_at` | `UNIQUE (public_id)`, `KEY (user_id, is_read, id)`, `KEY (user_id, created_at)` |
+| `user_reports` | `public_id` (UUID), `reporter_user_id`, `reported_user_id`, `reason` (`INAPPROPRIATE_BEHAVIOUR`/`HARASSMENT`/`SPAM`/`FAKE_PROFILE`/`SCAM`/`OTHER`), `description`, `status` | `UNIQUE (public_id)`, `CHECK (reporter_user_id <> reported_user_id)`, `KEY (status, created_at)`, `KEY (reported_user_id)`, `KEY (reporter_user_id)` |
+
 ### 4.11 `chat_rooms`
 
 | Column | Type | Key | Null | Default |

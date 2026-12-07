@@ -9,6 +9,8 @@ import { compatibility, PROFILE_UNAVAILABLE, requireCompleteViewer, resolveAvail
 import type { CompatibilityResult, MatchSubject } from "../matching/matching.types.js";
 import { serializeProfileCard, type ProfileCardDto } from "../matching/profile-card.serializer.js";
 import { isBlockedEitherWay, isComplete, loadSubjects, prefilterCandidateIds } from "../matching/subjects.repository.js";
+import { ensureConversationForMatch } from "../chat/chat.service.js";
+import { createNotification } from "../notifications/notifications.service.js";
 import type { DiscoveryActionInput, DiscoveryQuery } from "./discovery.validator.js";
 
 /* ------------------------------------------------------------------ */
@@ -116,7 +118,7 @@ export async function viewProfile(userId: number, publicId: string) {
 export interface ActionResult {
   action: "LIKE" | "PASS";
   isMatch: boolean;
-  match: { matchId: string; compatibilityScore: number; matchedAt: string } | null;
+  match: { matchId: string; conversationId: string; compatibilityScore: number; matchedAt: string } | null;
 }
 
 /**
@@ -138,7 +140,7 @@ export async function act(userId: number, input: DiscoveryActionInput): Promise<
   // Computed from the same fresh rows as the availability check; never taken from the client.
   const score = compatibility(viewer, target).compatibilityScore;
 
-  return sequelize.transaction(async (transaction) => {
+  const txResult = await sequelize.transaction(async (transaction) => {
     await sequelize.query("SELECT id FROM users WHERE id IN (:ids) ORDER BY id FOR UPDATE", {
       replacements: { ids: [one, two] },
       type: QueryTypes.SELECT,
@@ -169,7 +171,6 @@ export async function act(userId: number, input: DiscoveryActionInput): Promise<
       const reciprocal = await UserLike.findOne({
         where: { fromUserId: target.userId, toUserId: viewer.userId, action: "like" },
         transaction,
-        lock: transaction.LOCK.SHARE,
       });
       if (reciprocal) {
         const match = await Match.create(
@@ -177,15 +178,46 @@ export async function act(userId: number, input: DiscoveryActionInput): Promise<
           { transaction },
         );
         await match.reload({ transaction }); // return the stored (second-precision) timestamps
+        const conversation = await ensureConversationForMatch(match, transaction);
         return {
           action: input.action,
           isMatch: true,
-          match: { matchId: match.publicId, compatibilityScore: score, matchedAt: match.matchedAt.toISOString() },
+          match: {
+            matchId: match.publicId,
+            conversationId: conversation.publicId,
+            compatibilityScore: score,
+            matchedAt: match.matchedAt.toISOString(),
+          },
         };
       }
     }
     return { action: input.action, isMatch: false, match: null };
   });
+
+  if (txResult.isMatch && txResult.match) {
+    const viewerFirst = viewer.fullName.trim().split(/\s+/)[0] || "Someone";
+    const targetFirst = target.fullName.trim().split(/\s+/)[0] || "Someone";
+    await Promise.all([
+      createNotification({
+        userId: viewer.userId,
+        recipientPublicId: viewer.publicId,
+        type: "NEW_MATCH",
+        title: "It's a Match!",
+        body: `You and ${targetFirst} matched (${score}% compatible). Say hello!`,
+        referenceId: txResult.match.matchId,
+      }),
+      createNotification({
+        userId: target.userId,
+        recipientPublicId: target.publicId,
+        type: "NEW_MATCH",
+        title: "It's a Match!",
+        body: `You and ${viewerFirst} matched (${score}% compatible). Say hello!`,
+        referenceId: txResult.match.matchId,
+      }),
+    ]);
+  }
+
+  return txResult;
 }
 
 /* ------------------------------------------------------------------ */

@@ -9,6 +9,7 @@ import { LoadError } from "@/components/app/load-error";
 import { PageLoader } from "@/components/app/page-loader";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { useChatConnection } from "@/hooks/use-chat-socket";
 import { useResource } from "@/hooks/use-resource";
 import { errorMessage } from "@/lib/api/errors";
 import { ROUTES } from "@/lib/routes";
@@ -16,6 +17,7 @@ import { cn } from "@/lib/utils";
 import type { Profile } from "@/schemas/api";
 import { getMyProfile } from "@/services/profile.service";
 import { useAuthStore } from "@/store/auth-store";
+import { useChatStore } from "@/store/chat-store";
 import { useDiscoveryStore } from "@/store/discovery-store";
 
 import { isNavActive, MATCHING_NAV } from "./nav-items";
@@ -50,6 +52,7 @@ export function MatchingShell({ children }: { children: React.ReactNode }) {
   }, [user]);
 
   const incomplete = viewer.status === "ready" && viewer.data.profileCompletionPercentage < 100;
+  useChatConnection(viewer.status === "ready" && !incomplete);
   useEffect(() => {
     if (incomplete) router.replace(ROUTES.onboarding);
   }, [incomplete, router]);
@@ -74,23 +77,32 @@ export function MatchingShell({ children }: { children: React.ReactNode }) {
 
 function SidebarNav() {
   const pathname = usePathname();
+  const unreadMessagesCount = useChatStore((s) => s.unreadMessagesCount);
   return (
     <nav aria-label="Main">
       <ul className="space-y-1">
         {MATCHING_NAV.map((item) => {
           const active = isNavActive(item, pathname);
+          const showBadge = item.href === ROUTES.chat && unreadMessagesCount > 0;
           return (
             <li key={item.href}>
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-11 items-center gap-3 rounded-2xl px-3.5 text-[0.9375rem] font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  "flex min-h-11 items-center justify-between gap-3 rounded-2xl px-3.5 text-[0.9375rem] font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                   active ? "bg-white text-ink shadow-soft ring-1 ring-ink/5" : "text-ink-soft hover:bg-sand hover:text-ink",
                 )}
               >
-                <item.icon className={cn("size-5", active ? "text-coral" : "")} aria-hidden="true" />
-                {item.label}
+                <span className="flex items-center gap-3">
+                  <item.icon className={cn("size-5", active ? "text-coral" : "")} aria-hidden="true" />
+                  {item.label}
+                </span>
+                {showBadge ? (
+                  <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-coral px-1.5 py-0.5 text-[11px] font-bold text-white">
+                    {unreadMessagesCount > 99 ? "99+" : unreadMessagesCount}
+                  </span>
+                ) : null}
               </Link>
             </li>
           );
@@ -103,25 +115,34 @@ function SidebarNav() {
 /** Mobile/tablet bottom navigation (hidden on desktop, where the sidebar takes over). */
 function BottomNav() {
   const pathname = usePathname();
+  const unreadMessagesCount = useChatStore((s) => s.unreadMessagesCount);
   return (
     <nav
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-cream/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
     >
-      <ul className="mx-auto grid max-w-md grid-cols-4">
+      <ul className="mx-auto grid max-w-md grid-cols-5">
         {MATCHING_NAV.map((item) => {
           const active = isNavActive(item, pathname);
+          const showBadge = item.href === ROUTES.chat && unreadMessagesCount > 0;
           return (
             <li key={item.href}>
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-16 flex-col items-center justify-center gap-1 text-xs font-semibold outline-none focus-visible:bg-sand",
+                  "relative flex h-16 flex-col items-center justify-center gap-1 text-xs font-semibold outline-none focus-visible:bg-sand",
                   active ? "text-ink" : "text-ink-soft",
                 )}
               >
-                <item.icon className={cn("size-5.5", active ? "text-coral" : "")} aria-hidden="true" />
+                <span className="relative">
+                  <item.icon className={cn("size-5.5", active ? "text-coral" : "")} aria-hidden="true" />
+                  {showBadge ? (
+                    <span className="absolute -top-1.5 -right-2.5 inline-flex min-w-4 items-center justify-center rounded-full bg-coral px-1 text-[10px] font-bold text-white">
+                      {unreadMessagesCount > 99 ? "99+" : unreadMessagesCount}
+                    </span>
+                  ) : null}
+                </span>
                 {item.label}
               </Link>
             </li>

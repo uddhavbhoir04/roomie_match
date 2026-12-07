@@ -20,6 +20,7 @@ export type ActOutcome =
 export interface MatchEvent {
   profile: ProfileCard;
   matchId: string;
+  conversationId?: string;
   compatibilityScore: number;
 }
 
@@ -57,7 +58,12 @@ export function useProfileActions({ onMatch }: { onMatch?: (event: MatchEvent) =
         const store = useDiscoveryStore.getState();
         store.removeCard(profile.userId, { passed: action === "PASS" ? profile : undefined });
         if (result.isMatch && result.match) {
-          onMatch?.({ profile, matchId: result.match.matchId, compatibilityScore: result.match.compatibilityScore });
+          onMatch?.({
+            profile,
+            matchId: result.match.matchId,
+            conversationId: result.match.conversationId,
+            compatibilityScore: result.match.compatibilityScore,
+          });
         }
         void store.refillIfLow();
         return { ok: true, result };
