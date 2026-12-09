@@ -9,7 +9,7 @@ const app_error_js_1 = require("../utils/app-error.js");
  * Requests without Origin (curl, mobile apps, server-to-server) are allowed.
  */
 const requireAllowedOrigin = (req, _res, next) => {
-    const origin = req.headers.origin;
+    const origin = req.headers.origin?.replace(/\/+$/, "");
     if (origin && !env_js_1.env.CORS_ORIGINS.includes(origin)) {
         throw app_error_js_1.AppError.forbidden("Request origin is not allowed", "ORIGIN_NOT_ALLOWED");
     }

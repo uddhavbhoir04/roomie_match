@@ -13,7 +13,7 @@ const envSchema = zod_1.z
     CORS_ORIGINS: zod_1.z
         .string()
         .default("http://localhost:3000")
-        .transform((v) => v.split(",").map((o) => o.trim()).filter(Boolean)),
+        .transform((v) => v.split(",").map((o) => o.trim().replace(/\/+$/, "")).filter(Boolean)),
     LOG_LEVEL: zod_1.z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
     TRUST_PROXY: zod_1.z.coerce.number().int().min(0).default(1),
     // ---- Database ----
@@ -78,11 +78,26 @@ const envSchema = zod_1.z
     REDIS_ENABLED: bool("false"),
     REDIS_KEY_PREFIX: zod_1.z.string().default("roomiematch:"),
 })
-    .transform((e) => ({
-    ...e,
-    COOKIE_SECURE: e.COOKIE_SECURE === undefined ? e.NODE_ENV === "production" : e.COOKIE_SECURE === "true" || e.COOKIE_SECURE === "1",
-    COOKIE_SAMESITE: e.COOKIE_SAMESITE ?? (e.NODE_ENV === "production" ? "none" : "lax"),
-}))
+    .transform((e) => {
+    const origins = new Set(e.CORS_ORIGINS);
+    if (e.APP_URL) {
+        try {
+            origins.add(new URL(e.APP_URL).origin);
+        }
+        catch {
+            // ignore invalid APP_URL
+        }
+    }
+    if (e.NODE_ENV === "production") {
+        origins.add("https://roomie-match-o35o.onrender.com");
+    }
+    return {
+        ...e,
+        CORS_ORIGINS: [...origins],
+        COOKIE_SECURE: e.COOKIE_SECURE === undefined ? e.NODE_ENV === "production" : e.COOKIE_SECURE === "true" || e.COOKIE_SECURE === "1",
+        COOKIE_SAMESITE: e.COOKIE_SAMESITE ?? (e.NODE_ENV === "production" ? "none" : "lax"),
+    };
+})
     .refine((e) => e.COOKIE_SAMESITE !== "none" || e.COOKIE_SECURE, {
     message: "COOKIE_SAMESITE=none requires COOKIE_SECURE=true",
     path: ["COOKIE_SECURE"],

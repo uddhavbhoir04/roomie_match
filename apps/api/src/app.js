@@ -39,11 +39,17 @@ function createApp() {
     }));
     app.use((0, helmet_1.default)({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
     app.use((0, cors_1.default)({
-        origin: env_js_1.env.CORS_ORIGINS,
+        origin: (origin, callback) => {
+            if (!origin)
+                return callback(null, true);
+            const normalized = origin.replace(/\/+$/, "");
+            return callback(null, env_js_1.env.CORS_ORIGINS.includes(normalized));
+        },
         credentials: true, // refresh-token cookie
         methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allowedHeaders: ["Content-Type", "Authorization", "X-Request-Id"],
         exposedHeaders: ["X-Request-Id"],
+        optionsSuccessStatus: 204,
     }));
     app.use(express_1.default.json({ limit: "100kb" }));
     app.use((0, cookie_parser_1.default)());
