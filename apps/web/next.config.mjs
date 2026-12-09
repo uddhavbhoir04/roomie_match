@@ -1,6 +1,7 @@
+
 const nextConfig = {
-    cacheComponents: true,
-    partialPrefetching: true,
+    output: "export",
+
     turbopack: {
         rules: {
             "*.css": {
@@ -9,8 +10,6 @@ const nextConfig = {
             },
         },
     },
-    async redirects() {
-        return [{ source: "/get-started", destination: "/register", permanent: false }];
-    },
 };
+
 export default nextConfig;
