@@ -17,31 +17,23 @@ export function AppHeader() {
     const pathname = usePathname();
     // Matching links make no sense mid-onboarding (those pages need a complete profile).
     const showNav = !pathname.startsWith(ROUTES.onboarding);
-    // Discovery/chat pages have their own sidebar on large screens.
-    const inMatching = MATCHING_NAV.slice(0, 4).some((item) => isNavActive(item, pathname)) ||
-        pathname.startsWith(ROUTES.notifications);
+    const topNavLinks = [
+        { href: ROUTES.discover, label: "Discover", icon: Compass },
+        { href: ROUTES.recommendations, label: "Recommendations", icon: Sparkles },
+        { href: ROUTES.discoverProperties, label: "Find Rooms", icon: Home },
+        { href: ROUTES.chat, label: "Chat", icon: MessageCircle },
+    ];
     return (<header className="sticky top-0 z-40 border-b border-border/70 bg-cream/90 backdrop-blur-md">
       <div className="container-page flex h-16 items-center justify-between gap-4">
         <Logo />
-        {showNav ? (<nav aria-label="Primary" className={cn("hidden items-center gap-1 md:flex", inMatching && "lg:hidden")}>
-            {MATCHING_NAV.slice(0, 4).map((item) => {
-                const active = isNavActive(item, pathname);
+        {showNav ? (<nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
+            {topNavLinks.map((item) => {
+                const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
                 return (<Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={cn("inline-flex min-h-10 items-center gap-2 rounded-full px-3.5 text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50", active ? "bg-white text-ink shadow-soft" : "text-ink-soft hover:bg-sand hover:text-ink")}>
                   <item.icon className={cn("size-4", active && "text-coral")} aria-hidden="true"/>
                   {item.label}
                 </Link>);
             })}
-            <Link
-              href={ROUTES.discoverProperties}
-              aria-current={pathname.startsWith(ROUTES.discoverProperties) ? "page" : undefined}
-              className={cn(
-                "inline-flex min-h-10 items-center gap-2 rounded-full px-3.5 text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-                pathname.startsWith(ROUTES.discoverProperties) ? "bg-white text-ink shadow-soft" : "text-ink-soft hover:bg-sand hover:text-ink",
-              )}
-            >
-              <Home className={cn("size-4", pathname.startsWith(ROUTES.discoverProperties) && "text-coral")} aria-hidden="true"/>
-              Find Rooms
-            </Link>
           </nav>) : null}
         <div className="flex items-center gap-1.5">
         {showNav ? <NotificationsLink /> : null}

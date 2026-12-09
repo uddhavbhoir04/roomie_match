@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <rect width="800" height="500" fill="#FFF9F4"/>
+  <rect x="0" y="340" width="800" height="160" fill="#F5F0EA"/>
+  <!-- Twin Beds -->
+  <rect x="90" y="235" width="260" height="115" rx="16" fill="#FFFFFF" stroke="#20243A" stroke-width="4"/>
+  <rect x="105" y="250" width="230" height="75" rx="10" fill="#B9A7F5"/>
+  <rect x="430" y="235" width="260" height="115" rx="16" fill="#FFFFFF" stroke="#20243A" stroke-width="4"/>
+  <rect x="445" y="250" width="230" height="75" rx="10" fill="#FF7058" opacity="0.85"/>
+  <!-- Wall Art -->
+  <rect x="330" y="75" width="120" height="90" rx="12" fill="#FFFFFF" stroke="#20243A" stroke-width="4"/>
+  <circle cx="390" cy="120" r="24" fill="#279B72"/>
+  <text x="48" y="455" font-family="system-ui,sans-serif" font-size="22" font-weight="700" fill="#20243A">Twin Room · Vashi, Navi Mumbai</text>
+</svg>

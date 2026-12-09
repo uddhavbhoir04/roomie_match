@@ -1,6 +1,7 @@
 import { Benefits } from "@/components/landing/benefits";
 import { CtaBanner } from "@/components/landing/cta-banner";
 import { DemoProfiles } from "@/components/landing/demo-profiles";
+import { ExploreFeatures } from "@/components/landing/explore-features";
 import { Faq } from "@/components/landing/faq";
 import { Hero } from "@/components/landing/hero";
 import { HowItWorks } from "@/components/landing/how-it-works";
@@ -37,6 +38,7 @@ export default function HomePage() {
             __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}/>
       <Hero />
+      <ExploreFeatures />
       <ProblemSection />
       <HowItWorks />
       <LifestyleMatching />

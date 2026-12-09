@@ -23,7 +23,19 @@ function createApp() {
     app.use((0, pino_http_1.pinoHttp)({
         logger: logger_js_1.logger,
         genReqId: request_id_js_1.genRequestId,
-        autoLogging: { ignore: (req) => env_js_1.isTest || req.url === "/api/health" },
+        quietReqLogger: true,
+        autoLogging: {
+            ignore: (req) => env_js_1.isTest || req.method === "OPTIONS" || req.url === "/api/health",
+        },
+        customLogLevel: (_req, res, err) => {
+            if (err || (res.statusCode && res.statusCode >= 500)) return "error";
+            if (res.statusCode && res.statusCode >= 400) return "warn";
+            return "silent";
+        },
+        serializers: {
+            req: (req) => ({ id: req.id, method: req.method, url: req.url }),
+            res: (res) => ({ statusCode: res.statusCode }),
+        },
     }));
     app.use((0, helmet_1.default)({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
     app.use((0, cors_1.default)({

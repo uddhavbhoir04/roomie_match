@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <rect width="800" height="500" fill="#FFF9F4"/>
+  <rect x="0" y="340" width="800" height="160" fill="#F5F0EA"/>
+  <!-- Balcony Arch -->
+  <path d="M120 340 L120 150 A120 120 0 0 1 360 150 L360 340 Z" fill="#E8F4F0" stroke="#20243A" stroke-width="4"/>
+  <circle cx="240" cy="145" r="32" fill="#FF7058" opacity="0.8"/>
+  <!-- Cozy Chair & Table -->
+  <circle cx="540" cy="285" r="55" fill="#FFFFFF" stroke="#20243A" stroke-width="4"/>
+  <rect x="495" y="295" width="90" height="55" rx="16" fill="#279B72" opacity="0.85"/>
+  <rect x="630" y="275" width="80" height="14" rx="6" fill="#20243A"/>
+  <line x1="670" y1="289" x2="670" y2="355" stroke="#20243A" stroke-width="5"/>
+  <text x="48" y="455" font-family="system-ui,sans-serif" font-size="22" font-weight="700" fill="#20243A">Sunlit Room · Bandra West</text>
+</svg>

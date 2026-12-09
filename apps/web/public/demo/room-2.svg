@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <rect width="800" height="500" fill="#FFF9F4"/>
+  <rect x="0" y="340" width="800" height="160" fill="#F5F0EA"/>
+  <!-- Lake view window -->
+  <rect x="80" y="55" width="320" height="200" rx="18" fill="#DDF0EA" stroke="#20243A" stroke-width="4"/>
+  <path d="M84 205 Q160 185 240 205 T396 205 L396 251 L84 251 Z" fill="#279B72" opacity="0.35"/>
+  <circle cx="145" cy="115" r="22" fill="#FF7058"/>
+  <!-- Sofa / Lounge -->
+  <rect x="430" y="240" width="290" height="115" rx="20" fill="#B9A7F5" stroke="#20243A" stroke-width="4"/>
+  <rect x="450" y="210" width="250" height="50" rx="14" fill="#FFFFFF" stroke="#20243A" stroke-width="3"/>
+  <!-- Lamp -->
+  <line x1="740" y1="150" x2="740" y2="355" stroke="#20243A" stroke-width="5"/>
+  <polygon points="715,150 765,150 755,105 725,105" fill="#FF7058" stroke="#20243A" stroke-width="3"/>
+  <text x="48" y="455" font-family="system-ui,sans-serif" font-size="22" font-weight="700" fill="#20243A">Lake-View 3BHK · Powai</text>
+</svg>
