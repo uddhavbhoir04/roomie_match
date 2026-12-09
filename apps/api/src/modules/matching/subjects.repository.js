@@ -74,6 +74,9 @@ async function loadSubjects(ids, transaction) {
             },
             city: loc?.city ?? null,
             localities: loc?.preferredLocalities ?? [],
+            coordinates: loc?.latitude != null && loc?.longitude != null
+                ? { latitude: Number(loc.latitude), longitude: Number(loc.longitude) }
+                : null,
             lifestyle: l
                 ? {
                     sleepTime: (0, lifestyle_serializer_js_1.toHHmm)(l.sleepTime),

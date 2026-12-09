@@ -4,6 +4,11 @@ exports.CATEGORY_KEYS = void 0;
 exports.directionalScore = directionalScore;
 exports.attributeScore = attributeScore;
 exports.budgetScore = budgetScore;
+exports.budgetCompatibility = budgetCompatibility;
+exports.locationCompatibility = locationCompatibility;
+exports.locationScore = locationScore;
+exports.moveInCompatibility = moveInCompatibility;
+exports.moveInScore = moveInScore;
 exports.hobbiesScore = hobbiesScore;
 exports.categoryScore = categoryScore;
 exports.scoreCompatibility = scoreCompatibility;
@@ -55,19 +60,99 @@ function attributeCategoryScore(a, b, category) {
     }
     return known === 0 || weight === 0 ? null : sum / weight;
 }
+function budgetCompatibility(a, b) {
+    const { budgetMin: aMin, budgetMax: aMax, roomRequirement: reqA } = a.profile;
+    const { budgetMin: bMin, budgetMax: bMax, roomRequirement: reqB } = b.profile;
+    if (aMin == null || aMax == null || bMin == null || bMax == null) {
+        return { score: null, overlapMin: null, overlapMax: null, overlapAmount: null, comparable: true };
+    }
+    const comparable = !((reqA === "entire_flat" && reqB === "looking_for_room") || (reqB === "entire_flat" && reqA === "looking_for_room"));
+    const overlapMin = Math.max(aMin, bMin);
+    const overlapMax = Math.min(aMax, bMax);
+    const overlapAmount = overlapMax - overlapMin;
+    if (overlapAmount < 0) {
+        return { score: 0, overlapMin: null, overlapMax: null, overlapAmount: 0, comparable };
+    }
+    const widthA = aMax - aMin;
+    const widthB = bMax - bMin;
+    const narrower = Math.min(widthA, widthB);
+    const score = narrower <= 0
+        ? 100
+        : Math.max(matching_config_js_1.BUDGET_MIN_OVERLAP_SCORE, Math.min(100, (100 * overlapAmount) / narrower));
+    return {
+        score: round(comparable ? score : score * 0.6),
+        overlapMin,
+        overlapMax,
+        overlapAmount,
+        comparable,
+    };
+}
 /** Overlap of the two budget ranges relative to the narrower one. 0 when they don't overlap. */
 function budgetScore(a, b) {
-    const overlap = (0, hard_constraints_js_1.budgetOverlap)(a, b);
-    if (overlap === null)
-        return null;
-    if (overlap < 0)
-        return 0;
-    const widthA = a.profile.budgetMax - a.profile.budgetMin;
-    const widthB = b.profile.budgetMax - b.profile.budgetMin;
-    const narrower = Math.min(widthA, widthB);
-    if (narrower <= 0)
-        return 100; // a single-value budget inside the other range
-    return Math.max(matching_config_js_1.BUDGET_MIN_OVERLAP_SCORE, Math.min(100, (100 * overlap) / narrower));
+    return budgetCompatibility(a, b).score;
+}
+function haversineKm(c1, c2) {
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    const R = 6371;
+    const dLat = toRad(c2.latitude - c1.latitude);
+    const dLon = toRad(c2.longitude - c1.longitude);
+    const lat1 = toRad(c1.latitude);
+    const lat2 = toRad(c2.latitude);
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+    return Math.round(2 * R * Math.asin(Math.sqrt(h)) * 10) / 10;
+}
+function locationCompatibility(a, b) {
+    if (!a.city || !b.city) {
+        return { score: null, status: "UNKNOWN", sharedLocalities: [], distanceKm: null };
+    }
+    if (a.city !== b.city) {
+        return { score: 0, status: "DIFFERENT_CITY", sharedLocalities: [], distanceKm: null };
+    }
+    const locA = (a.localities ?? []).map((l) => l.trim().toLowerCase()).filter(Boolean);
+    const locB = new Set((b.localities ?? []).map((l) => l.trim().toLowerCase()).filter(Boolean));
+    const sharedLocalities = [...new Set(locA.filter((l) => locB.has(l)))];
+    const distanceKm = a.coordinates && b.coordinates ? haversineKm(a.coordinates, b.coordinates) : null;
+    if (sharedLocalities.length > 0) {
+        return { score: 100, status: "EXACT", sharedLocalities, distanceKm };
+    }
+    if (!locA.length || !locB.size) {
+        return { score: null, status: "UNKNOWN", sharedLocalities: [], distanceKm };
+    }
+    if (distanceKm !== null && distanceKm <= matching_config_js_1.LOCATION_CONFIG.maxPreferredDistanceKm) {
+        const ratio = 1 - distanceKm / matching_config_js_1.LOCATION_CONFIG.maxPreferredDistanceKm;
+        const score = round(matching_config_js_1.LOCATION_CONFIG.sameCityNoLocalityScore +
+            ratio * (matching_config_js_1.LOCATION_CONFIG.nearbyBaseScore - matching_config_js_1.LOCATION_CONFIG.sameCityNoLocalityScore));
+        return { score, status: "NEARBY", sharedLocalities: [], distanceKm };
+    }
+    return {
+        score: matching_config_js_1.LOCATION_CONFIG.sameCityNoLocalityScore,
+        status: "SAME_CITY",
+        sharedLocalities: [],
+        distanceKm,
+    };
+}
+function locationScore(a, b) {
+    return locationCompatibility(a, b).score;
+}
+function moveInCompatibility(a, b, propertyAvailableFrom = null) {
+    const dateA = a.profile.moveInDate;
+    const dateB = propertyAvailableFrom ?? b.profile.moveInDate;
+    if (!dateA || !dateB) {
+        return { score: null, status: "UNKNOWN", daysApart: null };
+    }
+    const msA = Date.parse(dateA);
+    const msB = Date.parse(dateB);
+    if (Number.isNaN(msA) || Number.isNaN(msB)) {
+        return { score: null, status: "UNKNOWN", daysApart: null };
+    }
+    const daysApart = Math.round(Math.abs(msA - msB) / 86_400_000);
+    const row = matching_config_js_1.MOVE_IN_CONFIG.tolerances.find(([maxDays]) => daysApart <= maxDays);
+    const score = row ? row[1] : 25;
+    const status = daysApart <= 7 ? "ALIGNED" : daysApart <= 30 ? "CLOSE" : daysApart <= 60 ? "FLEXIBLE" : "FAR";
+    return { score, status, daysApart };
+}
+function moveInScore(a, b) {
+    return moveInCompatibility(a, b).score;
 }
 const normaliseHobby = (h) => h.trim().toLowerCase();
 /** Shared interests as a share of the shorter list. Null when either list is empty. */
@@ -85,6 +170,10 @@ function hobbiesScore(a, b) {
 function categoryScore(a, b, category) {
     if (category === "budget")
         return budgetScore(a, b);
+    if (category === "location")
+        return locationScore(a, b);
+    if (category === "moveIn")
+        return moveInScore(a, b);
     if (category === "hobbies")
         return hobbiesScore(a, b);
     return attributeCategoryScore(a, b, category);
@@ -96,22 +185,28 @@ const STRENGTH_TEXT = {
     sleep: "Similar sleep schedules",
     cleaning: "Similar cleanliness standards",
     budget: "Your budgets line up well",
+    location: "You prefer the same area",
     smokingDrinking: "Compatible smoking and drinking habits",
     guestsParties: "Similar expectations about guests, parties and noise",
     workRoutine: "Compatible work routines",
+    moveIn: "Your move-in timelines align",
     food: "Compatible food habits",
     pets: "On the same page about pets",
+    privacy: "Compatible privacy expectations",
     hobbies: "You share interests",
 };
 const CONFLICT_TEXT = {
     sleep: "Different sleep schedules",
     cleaning: "Different cleaning habits",
     budget: "Your budgets only partly overlap",
+    location: "Different preferred localities",
     smokingDrinking: "Different smoking or drinking habits",
     guestsParties: "Different expectations about guests, parties or noise",
     workRoutine: "Different daily routines",
+    moveIn: "Different move-in timelines",
     food: "Different food habits",
     pets: "Different views on pets",
+    privacy: "Different privacy expectations",
     hobbies: "Few shared interests",
 };
 /** Phrases for "You share similar … habits." */
@@ -193,9 +288,19 @@ function scoreCompatibility(viewer, other) {
         if (fit !== null && fit < 100)
             conflicts.push(`Doesn't fully match your ${label} preference`);
     }
+    const hardConflicts = (0, hard_constraints_js_1.hardConstraintViolations)(viewer, other);
+    const isEligible = hardConflicts.length === 0;
+    const locDetail = locationCompatibility(viewer, other);
+    const budgetDetail = budgetCompatibility(viewer, other);
+    const moveInDetail = moveInCompatibility(viewer, other);
     return {
         compatibilityScore,
+        isEligible,
+        hardConflicts,
         breakdown,
+        locationCompatibility: locDetail,
+        budgetCompatibility: budgetDetail,
+        moveInCompatibility: moveInDetail,
         strengths: topStrengths.map((c) => STRENGTH_TEXT[c]),
         potentialConflicts: [...new Set(conflicts)],
         explanation: buildExplanation(compatibilityScore, topStrengths),

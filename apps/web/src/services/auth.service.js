@@ -1,5 +1,10 @@
 import { apiRequest, refreshSession } from "@/lib/api/client";
 import { logoutSchema, sessionSchema, userEnvelope } from "@/schemas/api";
+import {
+  emailVerificationStatusSchema,
+  sendVerificationEmailSchema,
+  verifyEmailResponseSchema,
+} from "@/schemas/trust";
 import { useAuthStore } from "@/store/auth-store";
 export async function register(payload) {
     const { data } = await apiRequest("/v1/auth/register", { method: "POST", body: payload, auth: false, schema: sessionSchema });
@@ -28,5 +33,28 @@ export async function logout() {
     finally {
         useAuthStore.getState().clear();
     }
+}
+export async function getEmailVerificationStatus(signal) {
+    const { data } = await apiRequest("/v1/auth/email-verification-status", {
+        schema: emailVerificationStatusSchema,
+        signal,
+    });
+    return data;
+}
+export async function sendVerificationEmail() {
+    const { data } = await apiRequest("/v1/auth/send-verification-email", {
+        method: "POST",
+        schema: sendVerificationEmailSchema,
+    });
+    return data;
+}
+export async function verifyEmailToken(token) {
+    const { data } = await apiRequest("/v1/auth/verify-email", {
+        method: "POST",
+        body: { token },
+        auth: false,
+        schema: verifyEmailResponseSchema,
+    });
+    return data;
 }
 export { refreshSession };

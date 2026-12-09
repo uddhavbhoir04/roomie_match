@@ -10,7 +10,7 @@ exports.REPORT_REASONS = [
     "SCAM",
     "OTHER",
 ];
-exports.REPORT_STATUSES = ["open", "under_review", "action_taken", "dismissed"];
+exports.REPORT_STATUSES = ["open", "under_review", "resolved", "dismissed", "action_taken"];
 /** Safety report submitted by one user against another. */
 class UserReport extends sequelize_1.Model {
     static initModel(sequelize) {
@@ -22,6 +22,10 @@ class UserReport extends sequelize_1.Model {
             reason: { type: sequelize_1.DataTypes.ENUM(...exports.REPORT_REASONS), allowNull: false },
             description: { type: sequelize_1.DataTypes.TEXT, allowNull: false },
             status: { type: sequelize_1.DataTypes.ENUM(...exports.REPORT_STATUSES), allowNull: false, defaultValue: "open" },
+            reviewedByUserId: { type: sequelize_1.DataTypes.BIGINT.UNSIGNED, allowNull: true },
+            moderationAction: { type: sequelize_1.DataTypes.STRING(100), allowNull: true },
+            resolutionNotes: { type: sequelize_1.DataTypes.TEXT, allowNull: true },
+            resolvedAt: { type: sequelize_1.DataTypes.DATE, allowNull: true },
             createdAt: sequelize_1.DataTypes.DATE,
             updatedAt: sequelize_1.DataTypes.DATE,
         }, { sequelize, tableName: "user_reports", modelName: "UserReport" });

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { ProfilePhoto } from "@/components/matching/profile-photo";
 import { BlockDialog, ReportDialog } from "@/components/matching/safety-dialogs";
 import { EmptyState, LinkButton } from "@/components/matching/states";
+import { VerifiedBadge } from "@/components/roommate/verified-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -305,6 +306,7 @@ export function ChatThreadScreen({ conversationId }) {
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h1 className="truncate font-heading text-base font-bold text-ink">{other.displayName}</h1>
+              {other.isIdentityVerified === true ? <VerifiedBadge /> : null}
               {!active ? <Badge variant="sand">Match ended</Badge> : null}
             </div>
             {locationsText ? (<p className="flex items-center gap-1 truncate text-xs text-ink-soft">

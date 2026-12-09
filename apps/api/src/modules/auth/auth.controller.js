@@ -33,11 +33,12 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.logout = exports.me = exports.refresh = exports.login = exports.register = void 0;
+exports.emailVerificationStatus = exports.verifyEmail = exports.sendVerificationEmail = exports.logout = exports.me = exports.refresh = exports.login = exports.register = void 0;
 const env_js_1 = require("../../config/env.js");
 const api_response_js_1 = require("../../utils/api-response.js");
 const auth_cookies_js_1 = require("./auth.cookies.js");
 const authService = __importStar(require("./auth.service.js"));
+const emailVerificationService = require("./email-verification.service.js");
 const clientMeta = (req) => ({ ip: req.ip, userAgent: req.get("user-agent") });
 const readRefreshCookie = (req) => {
     const value = req.cookies?.[auth_cookies_js_1.REFRESH_COOKIE_NAME];
@@ -88,3 +89,19 @@ const logout = async (req, res) => {
     });
 };
 exports.logout = logout;
+const sendVerificationEmail = async (req, res) => {
+    const data = await emailVerificationService.sendVerificationEmail(req.auth.userId);
+    const message = data.alreadyVerified ? "Email is already verified" : "Verification email sent";
+    (0, api_response_js_1.sendSuccess)(res, { message, data });
+};
+exports.sendVerificationEmail = sendVerificationEmail;
+const verifyEmail = async (req, res) => {
+    const data = await emailVerificationService.verifyEmail(req.body.token);
+    (0, api_response_js_1.sendSuccess)(res, { message: "Email verified successfully", data });
+};
+exports.verifyEmail = verifyEmail;
+const emailVerificationStatus = async (req, res) => {
+    const data = await emailVerificationService.getEmailVerificationStatus(req.auth.userId);
+    (0, api_response_js_1.sendSuccess)(res, { message: "Email verification status fetched successfully", data });
+};
+exports.emailVerificationStatus = emailVerificationStatus;

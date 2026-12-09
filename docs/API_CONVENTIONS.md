@@ -53,6 +53,26 @@ Phase 1: health. Phase 2A: auth, profile, lifestyle. Phase 3A: discovery, matche
 | POST / DELETE | `/api/v1/users/{userId}/block` | Bearer |
 | GET | `/api/v1/users/blocked` | Bearer |
 | POST | `/api/v1/users/{userId}/report` | Bearer |
+| POST | `/api/v1/auth/send-verification-email` | Bearer |
+| POST | `/api/v1/auth/verify-email` | — |
+| GET | `/api/v1/auth/email-verification-status` | Bearer |
+| POST | `/api/v1/verification/submit` | Bearer (multipart) |
+| GET | `/api/v1/verification/me` | Bearer |
+| POST | `/api/v1/verification/resubmit` | Bearer (multipart) |
+| GET | `/api/v1/safety/guidelines` | — |
+| GET / PATCH | `/api/v1/admin/verifications/*` | Bearer (`admin`/`super_admin`) |
+| GET / PATCH | `/api/v1/admin/reports/*` | Bearer (`admin`/`super_admin`) |
+| GET / PATCH | `/api/v1/admin/users/*` | Bearer (`admin`/`super_admin`) |
+| GET | `/api/v1/admin/audit-logs` | Bearer (`admin`/`super_admin`) |
+| GET / POST | `/api/v1/listings` | Public GET / Bearer POST |
+| GET / PUT / DELETE | `/api/v1/listings/{listingId}` | Public/Owner GET / Bearer PUT,DELETE |
+| GET | `/api/v1/listings/amenities` | — |
+| GET | `/api/v1/listings/my-listings` | Bearer |
+| POST / DELETE / PATCH | `/api/v1/listings/{listingId}/images*` | Bearer |
+| POST | `/api/v1/listings/{listingId}/report` | Bearer |
+| POST | `/api/v1/listings/{listingId}/enquire` | Bearer |
+| GET / POST / DELETE | `/api/v1/saved-listings*` | Bearer |
+| GET / PATCH | `/api/v1/admin/listings*` & `listing-reports*` | Bearer (`admin`/`super_admin`) |
 
 `{userId}` and `{matchId}` are public UUIDs. Phase 3A follows its spec where it differs from the general guidance below:
 - unmatching is `DELETE /matches/{matchId}`, which changes the status and never deletes the row;

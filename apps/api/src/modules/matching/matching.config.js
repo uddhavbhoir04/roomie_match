@@ -1,27 +1,31 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.MAX_STRENGTHS = exports.CONFLICT_THRESHOLD = exports.STRENGTH_THRESHOLD = exports.NON_NEGOTIABLE_TIME_TOLERANCE_MINUTES = exports.BUDGET_MIN_OVERLAP_SCORE = exports.SIMILARITY_MATRICES = exports.ORDINAL_SCALES = exports.IMPORTANCE_SCALING = exports.TIME_DIFF_SCORES = exports.MISSING_DATA_SCORE = exports.CATEGORY_ATTRIBUTES = exports.CATEGORY_WEIGHTS = void 0;
+exports.MOVE_IN_CONFIG = exports.LOCATION_CONFIG = exports.MAX_STRENGTHS = exports.CONFLICT_THRESHOLD = exports.STRENGTH_THRESHOLD = exports.NON_NEGOTIABLE_TIME_TOLERANCE_MINUTES = exports.BUDGET_MIN_OVERLAP_SCORE = exports.SIMILARITY_MATRICES = exports.ORDINAL_SCALES = exports.IMPORTANCE_SCALING = exports.TIME_DIFF_SCORES = exports.MISSING_DATA_SCORE = exports.CATEGORY_ATTRIBUTES = exports.CATEGORY_WEIGHTS = void 0;
 /** Category weights (percent). Must sum to 100 (asserted below). */
 exports.CATEGORY_WEIGHTS = {
-    sleep: 20,
-    cleaning: 15,
+    sleep: 15,
+    cleaning: 12,
     budget: 15,
-    smokingDrinking: 15,
-    guestsParties: 10,
-    workRoutine: 10,
-    food: 5,
-    pets: 5,
-    hobbies: 5,
+    location: 12,
+    smokingDrinking: 12,
+    guestsParties: 8,
+    workRoutine: 8,
+    moveIn: 7,
+    food: 4,
+    pets: 3,
+    privacy: 3,
+    hobbies: 1,
 };
 /** Attribute keys that make up each attribute-based category, with their share of the category. */
 exports.CATEGORY_ATTRIBUTES = {
     sleep: { sleep_time: 0.5, wakeup_time: 0.5 },
     cleaning: { cleaning_frequency: 1 },
     smokingDrinking: { smoking_habit: 0.6, drinking_habit: 0.4 },
-    guestsParties: { guest_frequency: 0.25, party_frequency: 0.25, noise_preference: 0.25, privacy_preference: 0.25 },
+    guestsParties: { guest_frequency: 0.35, party_frequency: 0.35, noise_preference: 0.3 },
     workRoutine: { work_mode: 1 },
     food: { food_preference: 1 },
     pets: { pet_preference: 1 },
+    privacy: { privacy_preference: 1 },
 };
 /** Score given to a category (or sub-attribute) with missing data. Neutral — never "compatible". */
 exports.MISSING_DATA_SCORE = 50;
@@ -115,6 +119,22 @@ exports.SIMILARITY_MATRICES = {
 exports.BUDGET_MIN_OVERLAP_SCORE = 40;
 /** Non-negotiable time preferences tolerate this much difference (minutes). */
 exports.NON_NEGOTIABLE_TIME_TOLERANCE_MINUTES = 60;
+/** Location compatibility thresholds (no paid geocoding required). */
+exports.LOCATION_CONFIG = {
+    maxPreferredDistanceKm: 15,
+    sameCityNoLocalityScore: 45,
+    nearbyBaseScore: 80,
+};
+/** Move-in date tolerance tiers (days apart → score). */
+exports.MOVE_IN_CONFIG = {
+    tolerances: [
+        [7, 100],
+        [15, 90],
+        [30, 75],
+        [60, 50],
+        [Infinity, 25],
+    ],
+};
 /** Thresholds for explanations. */
 exports.STRENGTH_THRESHOLD = 85;
 exports.CONFLICT_THRESHOLD = 50;

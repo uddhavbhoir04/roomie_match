@@ -1,5 +1,6 @@
 import { Briefcase, CalendarDays, Home, MapPin, Sparkles, Wallet } from "lucide-react";
 import { CompatibilityRing } from "@/components/roommate/compatibility-ring";
+import { VerifiedBadge } from "@/components/roommate/verified-badge";
 import { budgetLine, hobbyLabels, lifestyleTags, locationText, moveInLine, nameWithAge, roomLine, scoreBand } from "@/lib/roommate-display";
 import { cn } from "@/lib/utils";
 import { ProfilePhoto } from "./profile-photo";
@@ -22,9 +23,12 @@ export function DiscoveryCard({ profile, priority = false, className }) {
 
       <div className="flex flex-1 flex-col gap-4 p-5">
         <div>
-          <h2 id={headingId} className="text-2xl font-extrabold text-ink">
-            {nameWithAge(profile)}
-          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 id={headingId} className="text-2xl font-extrabold text-ink">
+              {nameWithAge(profile)}
+            </h2>
+            {profile.isIdentityVerified === true ? <VerifiedBadge /> : null}
+          </div>
           {profile.occupation ? (<p className="mt-0.5 flex items-center gap-1.5 text-sm font-medium text-ink-soft">
               <Briefcase className="size-3.5" aria-hidden="true"/>
               {profile.occupation}

@@ -15,10 +15,29 @@ export const ROUTES = {
     chat: "/chat",
     notifications: "/notifications",
     saved: "/saved-profiles",
+    verifyEmail: "/verify-email",
+    verification: "/verification",
+    safety: "/safety",
+    admin: "/admin",
+    adminUsers: "/admin/users",
+    adminVerifications: "/admin/verifications",
+    adminReports: "/admin/reports",
+    adminListings: "/admin/listings",
+    adminAssistedMatching: "/admin/assisted-matching",
+    recommendations: "/recommendations",
+    assistedMatching: "/assisted-matching",
+    discoverProperties: "/discover-properties",
+    createListing: "/create-listing",
+    myListings: "/my-listings",
+    savedListings: "/saved-listings",
 };
 export const profileRoute = (userId) => `/discover/profile/${encodeURIComponent(userId)}`;
 export const matchRoute = (matchId) => `/matches/${encodeURIComponent(matchId)}`;
 export const chatRoute = (conversationId) => `/chat/${encodeURIComponent(conversationId)}`;
+export const propertyRoute = (listingId) => `/properties/${encodeURIComponent(listingId)}`;
+export const recommendationDetailRoute = (userId) => `/recommendations/${encodeURIComponent(userId)}`;
+export const adminUserRoute = (userId) => `/admin/users/${encodeURIComponent(userId)}`;
+export const adminReportRoute = (reportId) => `/admin/reports/${encodeURIComponent(reportId)}`;
 /** Where signed-in users with a complete profile land. */
 export const HOME_ROUTE = ROUTES.discover;
 export const loginUrl = (next) => next && safeNextPath(next) ? `${ROUTES.login}?next=${encodeURIComponent(next)}` : ROUTES.login;

@@ -39,4 +39,4 @@ exports.PREFERENCE_KEYS = [
     "roommate_age_range",
 ];
 exports.ACCOUNT_STATUSES = ["active", "suspended", "deactivated"];
-exports.USER_ROLES = ["user", "listing_manager", "admin"];
+exports.USER_ROLES = ["user", "listing_manager", "admin", "super_admin"];

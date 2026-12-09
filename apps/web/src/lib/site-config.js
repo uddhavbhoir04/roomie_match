@@ -22,7 +22,7 @@ export const footerNav = {
     product: [
         { label: "How it works", href: "/#how-it-works" },
         { label: "Lifestyle matching", href: "/#lifestyle" },
-        { label: "Safety", href: "/#safety" },
+        { label: "Safety guidelines", href: "/safety" },
         { label: "FAQ", href: "/#faq" },
     ],
     company: [

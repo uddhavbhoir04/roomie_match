@@ -5,9 +5,12 @@ import { LoadError } from "@/components/app/load-error";
 import { Button } from "@/components/ui/button";
 import { useLogout } from "@/hooks/use-logout";
 import { useProfileData } from "@/hooks/use-profile-data";
+import { useResource } from "@/hooks/use-resource";
 import { answersFromServer } from "@/lib/onboarding";
 import { ROUTES } from "@/lib/routes";
 import { habitsRows, interestsRows, routineRows } from "@/lib/summaries";
+import { getMyVerification } from "@/services/verification.service";
+import { useAuthStore } from "@/store/auth-store";
 import { CompletionCard } from "./completion-card";
 import { PreferencesList } from "./preferences-list";
 import { ProfileHeader } from "./profile-header";
@@ -16,6 +19,8 @@ import { SummaryCard } from "./summary-card";
 export function ProfileDashboard() {
     const { status, data, error, reload } = useProfileData();
     const { logout, pending } = useLogout();
+    const authUser = useAuthStore((s) => s.user);
+    const verification = useResource(authUser?.id ?? null, (signal) => getMyVerification(signal));
     if (status === "loading")
         return <ProfileSkeleton />;
     if (status === "error")
@@ -42,7 +47,11 @@ export function ProfileDashboard() {
           </Button>
         </div>) : null}
 
-      <ProfileHeader profile={profile}/>
+      <ProfileHeader
+        profile={profile}
+        isIdentityVerified={verification.status === "ready" && verification.data.status === "APPROVED"}
+        isEmailVerified={Boolean(authUser?.isEmailVerified)}
+      />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <div className="space-y-5">

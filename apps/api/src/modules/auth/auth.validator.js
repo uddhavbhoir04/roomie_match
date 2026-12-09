@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.loginSchema = exports.registerSchema = void 0;
+exports.verifyEmailSchema = exports.loginSchema = exports.registerSchema = void 0;
 const zod_1 = require("zod");
 const phone_js_1 = require("../../utils/phone.js");
 const email = zod_1.z
@@ -41,4 +41,7 @@ exports.registerSchema = zod_1.z.strictObject({
 exports.loginSchema = zod_1.z.strictObject({
     email,
     password: zod_1.z.string({ error: "Password is required" }).min(1, "Password is required").max(128, "Password is too long"),
+});
+exports.verifyEmailSchema = zod_1.z.strictObject({
+    token: zod_1.z.string({ error: "Verification token is required" }).trim().min(10, "Invalid verification token").max(512),
 });

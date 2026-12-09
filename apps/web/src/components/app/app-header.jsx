@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Bookmark, Compass, HeartHandshake, LogOut, MessageCircle, Settings2, SlidersHorizontal, UserRound } from "lucide-react";
+import { Bell, Bookmark, Building2, Compass, HeartHandshake, Home, LogOut, MessageCircle, PlusCircle, Settings2, Shield, ShieldCheck, SlidersHorizontal, Sparkles, UserCheck, UserCog, UserRound } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
 import { isNavActive, MATCHING_NAV } from "@/components/matching/nav-items";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, } from "@/components/ui/dropdown-menu";
@@ -31,6 +31,17 @@ export function AppHeader() {
                   {item.label}
                 </Link>);
             })}
+            <Link
+              href={ROUTES.discoverProperties}
+              aria-current={pathname.startsWith(ROUTES.discoverProperties) ? "page" : undefined}
+              className={cn(
+                "inline-flex min-h-10 items-center gap-2 rounded-full px-3.5 text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                pathname.startsWith(ROUTES.discoverProperties) ? "bg-white text-ink shadow-soft" : "text-ink-soft hover:bg-sand hover:text-ink",
+              )}
+            >
+              <Home className={cn("size-4", pathname.startsWith(ROUTES.discoverProperties) && "text-coral")} aria-hidden="true"/>
+              Find Rooms
+            </Link>
           </nav>) : null}
         <div className="flex items-center gap-1.5">
         {showNav ? <NotificationsLink /> : null}
@@ -48,7 +59,37 @@ export function AppHeader() {
             {showNav ? (<>
                 <DropdownMenuItem asChild className="min-h-10">
                   <Link href={ROUTES.discover}>
-                    <Compass aria-hidden="true"/> Discover
+                    <Compass aria-hidden="true"/> Discover Roommates
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="min-h-10">
+                  <Link href={ROUTES.recommendations}>
+                    <Sparkles aria-hidden="true"/> Smart Recommendations
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="min-h-10">
+                  <Link href={ROUTES.assistedMatching}>
+                    <UserCheck aria-hidden="true"/> Assisted Matching
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="min-h-10">
+                  <Link href={ROUTES.discoverProperties}>
+                    <Home aria-hidden="true"/> Find Rooms
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="min-h-10">
+                  <Link href={ROUTES.myListings}>
+                    <Building2 aria-hidden="true"/> My Listings
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="min-h-10">
+                  <Link href={ROUTES.createListing}>
+                    <PlusCircle aria-hidden="true"/> Post a Room
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="min-h-10">
+                  <Link href={ROUTES.savedListings}>
+                    <Bookmark aria-hidden="true"/> Saved Properties
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="min-h-10">
@@ -88,6 +129,26 @@ export function AppHeader() {
                 <SlidersHorizontal aria-hidden="true"/> Lifestyle & preferences
               </Link>
             </DropdownMenuItem>
+            <DropdownMenuItem asChild className="min-h-10">
+              <Link href={ROUTES.verification}>
+                <ShieldCheck aria-hidden="true"/> Identity verification
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="min-h-10">
+              <Link href={ROUTES.safety}>
+                <Shield aria-hidden="true"/> Safety guidelines
+              </Link>
+            </DropdownMenuItem>
+            {user?.role === "admin" || user?.role === "super_admin" ? (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild className="min-h-10">
+                  <Link href={ROUTES.admin}>
+                    <UserCog aria-hidden="true"/> Admin moderation
+                  </Link>
+                </DropdownMenuItem>
+              </>
+            ) : null}
             <DropdownMenuSeparator />
             <DropdownMenuItem className="min-h-10" disabled={pending} onSelect={() => void logout()}>
               <LogOut aria-hidden="true"/> {pending ? "Logging out…" : "Log out"}

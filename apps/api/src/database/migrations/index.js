@@ -16,6 +16,19 @@ const _20261203000200_create_messages_js_1 = require("./20261203000200-create-me
 const _20261203000300_create_conversation_user_settings_js_1 = require("./20261203000300-create-conversation-user-settings.js");
 const _20261203000400_create_user_notifications_js_1 = require("./20261203000400-create-user-notifications.js");
 const _20261203000500_create_user_reports_js_1 = require("./20261203000500-create-user-reports.js");
+const _20261204000100_update_users_js_1 = require("./20261204000100-update-users-for-phase5a.js");
+const _20261204000200_create_email_tokens_js_1 = require("./20261204000200-create-email-verification-tokens.js");
+const _20261204000300_create_user_verifications_js_1 = require("./20261204000300-create-user-verifications.js");
+const _20261204000400_update_user_reports_js_1 = require("./20261204000400-update-user-reports-for-moderation.js");
+const _20261204000500_create_admin_audit_logs_js_1 = require("./20261204000500-create-admin-audit-logs.js");
+const _20261205000100_create_property_listings_js_1 = require("./20261205000100-create-property-listings.js");
+const _20261205000200_create_property_listing_images_js_1 = require("./20261205000200-create-property-listing-images.js");
+const _20261205000300_create_property_amenities_js_1 = require("./20261205000300-create-property-amenities-and-join.js");
+const _20261205000400_create_saved_listings_js_1 = require("./20261205000400-create-saved-property-listings.js");
+const _20261205000500_create_listing_reports_js_1 = require("./20261205000500-create-property-listing-reports.js");
+const _20261205000600_create_listing_enquiries_js_1 = require("./20261205000600-create-listing-enquiries.js");
+const _20261206000100_create_recommendation_feedback_js_1 = require("./20261206000100-create-recommendation-feedback.js");
+const _20261206000200_create_assisted_matching_requests_js_1 = require("./20261206000200-create-assisted-matching-requests.js");
 /**
  * Ordered registry of migrations. Append new entries; never edit or reorder applied ones.
  * An explicit list (instead of a glob) works identically under tsx and compiled dist/.
@@ -36,4 +49,17 @@ exports.migrations = [
     { name: "20261203000300-create-conversation-user-settings", ..._20261203000300_create_conversation_user_settings_js_1.migration },
     { name: "20261203000400-create-user-notifications", ..._20261203000400_create_user_notifications_js_1.migration },
     { name: "20261203000500-create-user-reports", ..._20261203000500_create_user_reports_js_1.migration },
+    { name: "20261204000100-update-users-for-phase5a", ..._20261204000100_update_users_js_1.migration },
+    { name: "20261204000200-create-email-verification-tokens", ..._20261204000200_create_email_tokens_js_1.migration },
+    { name: "20261204000300-create-user-verifications", ..._20261204000300_create_user_verifications_js_1.migration },
+    { name: "20261204000400-update-user-reports-for-moderation", ..._20261204000400_update_user_reports_js_1.migration },
+    { name: "20261204000500-create-admin-audit-logs", ..._20261204000500_create_admin_audit_logs_js_1.migration },
+    { name: "20261205000100-create-property-listings", ..._20261205000100_create_property_listings_js_1.migration },
+    { name: "20261205000200-create-property-listing-images", ..._20261205000200_create_property_listing_images_js_1.migration },
+    { name: "20261205000300-create-property-amenities-and-join", ..._20261205000300_create_property_amenities_js_1.migration },
+    { name: "20261205000400-create-saved-property-listings", ..._20261205000400_create_saved_listings_js_1.migration },
+    { name: "20261205000500-create-property-listing-reports", ..._20261205000500_create_listing_reports_js_1.migration },
+    { name: "20261205000600-create-listing-enquiries", ..._20261205000600_create_listing_enquiries_js_1.migration },
+    { name: "20261206000100-create-recommendation-feedback", ..._20261206000100_create_recommendation_feedback_js_1.migration },
+    { name: "20261206000200-create-assisted-matching-requests", ..._20261206000200_create_assisted_matching_requests_js_1.migration },
 ];

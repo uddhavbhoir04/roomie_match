@@ -54,6 +54,24 @@ const envSchema = zod_1.z
     // ---- Matching ----
     /** Max candidates scored per discovery request (no Redis cache yet; see docs/MATCHING.md). */
     DISCOVERY_CANDIDATE_POOL: zod_1.z.coerce.number().int().min(10).max(5000).default(500),
+    // ---- Email verification (free SMTP or dev-only logger fallback) ----
+    APP_URL: zod_1.z.string().url().default("http://localhost:3000"),
+    SMTP_HOST: zod_1.z.string().optional(),
+    SMTP_PORT: zod_1.z.coerce.number().int().positive().default(587),
+    SMTP_SECURE: bool("false"),
+    SMTP_USER: zod_1.z.string().optional(),
+    SMTP_PASS: zod_1.z.string().optional(),
+    SMTP_FROM: zod_1.z.string().default("RoomieMatch <no-reply@roomiematch.local>"),
+    EMAIL_VERIFICATION_TTL_HOURS: zod_1.z.coerce.number().int().min(1).max(168).default(24),
+    EMAIL_VERIFICATION_RATE_LIMIT_MAX: zod_1.z.coerce.number().int().positive().default(5),
+    // ---- Identity verification private storage ----
+    VERIFICATION_STORAGE_DIR: zod_1.z.string().min(1).default("storage/verifications"),
+    VERIFICATION_MAX_FILE_MB: zod_1.z.coerce.number().int().min(1).max(10).default(5),
+    // ---- Property listing image storage (free local disk or optional Cloudinary) ----
+    LISTING_STORAGE_DIR: zod_1.z.string().min(1).default("storage/listings"),
+    LISTING_MAX_IMAGE_MB: zod_1.z.coerce.number().int().min(1).max(10).default(5),
+    LISTING_MAX_IMAGES: zod_1.z.coerce.number().int().min(1).max(20).default(8),
+    CLOUDINARY_URL: zod_1.z.string().optional(),
 })
     .transform((e) => ({
     ...e,

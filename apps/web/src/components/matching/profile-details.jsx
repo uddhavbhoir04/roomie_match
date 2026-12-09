@@ -1,4 +1,5 @@
 import { Briefcase, Building2, CalendarDays, Home, MapPin, Wallet } from "lucide-react";
+import { VerifiedBadge } from "@/components/roommate/verified-badge";
 import { labelFor } from "@/constants/options";
 import { budgetLine, hobbyLabels, lifestyleSections, moveInLine, nameWithAge, roomLine } from "@/lib/roommate-display";
 import { cityLabel, localityLabels } from "@/lib/summaries";
@@ -10,9 +11,12 @@ export function ProfileHero({ profile, children }) {
     return (<section aria-labelledby="profile-name" className="overflow-hidden rounded-[1.75rem] bg-white shadow-soft ring-1 ring-ink/5">
       <ProfilePhoto name={profile.displayName} src={profile.profileImage} priority className="aspect-[16/9] w-full sm:aspect-[21/9]"/>
       <div className="p-5 sm:p-6">
-        <h1 id="profile-name" className="text-3xl font-extrabold text-ink">
-          {nameWithAge(profile)}
-        </h1>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 id="profile-name" className="text-3xl font-extrabold text-ink">
+            {nameWithAge(profile)}
+          </h1>
+          {profile.isIdentityVerified === true ? <VerifiedBadge /> : null}
+        </div>
         <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium text-ink-soft">
           {profile.occupation ? (<span className="inline-flex items-center gap-1.5">
               <Briefcase className="size-4" aria-hidden="true"/> {profile.occupation}

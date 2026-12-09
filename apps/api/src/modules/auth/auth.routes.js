@@ -48,3 +48,6 @@ exports.authRouter.post("/login", rate_limit_middleware_js_1.loginRateLimiter, (
 exports.authRouter.post("/refresh", origin_check_middleware_js_1.requireAllowedOrigin, controller.refresh);
 exports.authRouter.post("/logout", origin_check_middleware_js_1.requireAllowedOrigin, controller.logout);
 exports.authRouter.get("/me", auth_middleware_js_1.requireAuth, controller.me);
+exports.authRouter.post("/send-verification-email", auth_middleware_js_1.requireAuth, rate_limit_middleware_js_1.emailVerificationLimiter, controller.sendVerificationEmail);
+exports.authRouter.post("/verify-email", (0, validate_middleware_js_1.validate)({ body: auth_validator_js_1.verifyEmailSchema }), controller.verifyEmail);
+exports.authRouter.get("/email-verification-status", auth_middleware_js_1.requireAuth, controller.emailVerificationStatus);

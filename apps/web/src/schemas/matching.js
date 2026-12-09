@@ -64,6 +64,7 @@ export const profileCardSchema = z.object({
     preferredLocalities: z.array(z.string()),
     lifestyle: cardLifestyleSchema.nullable(),
     compatibility: compatibilitySchema.optional(),
+    isIdentityVerified: z.boolean().optional(),
 });
 export const paginationSchema = z.object({
     page: z.number(),

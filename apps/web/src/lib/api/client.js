@@ -1,10 +1,11 @@
 import { sessionSchema } from "@/schemas/api";
 import { useAuthStore } from "@/store/auth-store";
 import { ApiError } from "./errors";
-const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api").replace(/\/$/, "");
+export const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api").replace(/\/$/, "");
 async function send(path, options) {
+    const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
     const headers = { Accept: "application/json" };
-    if (options.body !== undefined)
+    if (options.body !== undefined && !isFormData)
         headers["Content-Type"] = "application/json";
     const token = useAuthStore.getState().accessToken;
     if (options.auth !== false && token)
@@ -14,7 +15,7 @@ async function send(path, options) {
         res = await fetch(`${API_BASE}${path}`, {
             method: options.method ?? "GET",
             headers,
-            body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+            body: options.body === undefined ? undefined : isFormData ? options.body : JSON.stringify(options.body),
             credentials: "include", // refresh-token cookie
             cache: "no-store",
             signal: options.signal,

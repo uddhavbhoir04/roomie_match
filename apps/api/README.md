@@ -808,9 +808,74 @@ Connect with JWT in `handshake.auth.token` (or `Authorization: Bearer <token>` h
   - `typing:start` `{ conversationId }` — broadcasts to the other participant only (not saved in MySQL).
   - `typing:stop` `{ conversationId }` — broadcasts to the other participant only; auto-emitted on `disconnect`.
 - **Server → Client:** `message:new`, `message:sent`, `message:read`, `typing:start`, `typing:stop`, `notification:new`, `conversation:updated`.
+
+## Phase 5A: Trust, Safety, Verification & Admin Moderation
+
+### Email Verification
+- `POST /api/v1/auth/send-verification-email` (Bearer, rate-limited) — hashes a 32-byte token (`email_verification_tokens`) and sends via free-tier SMTP (`nodemailer`), or logs in `NODE_ENV=development` only when `SMTP_HOST` is unset. Never returns tokens in API responses.
+- `POST /api/v1/auth/verify-email` (`{ token }`) — marks token used and sets `isEmailVerified = true`.
+- `GET /api/v1/auth/email-verification-status` (Bearer)
+
+### Identity Verification (Optional, Private Storage)
+Documents are stored privately in `VERIFICATION_STORAGE_DIR` (never publicly served, never returned in profile responses). Supported types: `PASSPORT`, `DRIVING_LICENCE`, `VOTER_ID`, `COLLEGE_OR_WORK_ID` (JPG/PNG/PDF up to `VERIFICATION_MAX_FILE_MB` MB, validated by extension, MIME, and magic bytes).
+- `POST /api/v1/verification/submit` (Bearer, `multipart/form-data` with `document` + `documentType`)
+- `GET /api/v1/verification/me` (Bearer)
+- `POST /api/v1/verification/resubmit` (Bearer, allowed after `REJECTED` or `RESUBMISSION_REQUIRED`)
+
+### Safety Guidelines
+- `GET /api/v1/safety/guidelines` (public)
+
+### Admin Setup & Moderation (`/api/v1/admin/*`, `admin` or `super_admin`)
+Create the initial super admin via environment variables (never hardcoded):
+```bash
+ADMIN_EMAIL=admin@yourdomain.com ADMIN_PASSWORD="StrongPassword123!" npm run admin:create -w apps/api
+```
+All admin actions are recorded in `admin_audit_logs`:
+- `GET /api/v1/admin/verifications`, `GET /api/v1/admin/verifications/:verificationId`, `GET /api/v1/admin/verifications/:verificationId/document`, `PATCH /api/v1/admin/verifications/:verificationId/review`
+- `GET /api/v1/admin/reports`, `GET /api/v1/admin/reports/:reportId`, `PATCH /api/v1/admin/reports/:reportId/status`
+- `GET /api/v1/admin/users`, `GET /api/v1/admin/users/:userId`, `PATCH /api/v1/admin/users/:userId/status`
+- `GET /api/v1/admin/audit-logs`
+
+## Phase 6A: Property & Room Listings, Saved Listings & Moderation
+
+### Listings & Images
+- `GET /api/v1/listings/amenities` (public active amenities)
+- `GET /api/v1/listings` (public search: pagination, `sortBy`, `city`, `locality`, `minRent`, `maxRent`, `listingType`, `propertyType`, `furnishingStatus`, `occupancyType`, `availableFrom`, `amenities`; returns only `APPROVED` + `AVAILABLE` listings)
+- `GET /api/v1/listings/my-listings` (Bearer, owner's listings with moderation status)
+- `GET /api/v1/listings/:listingId` (public for `APPROVED`+`AVAILABLE`, or owner/admin)
+- `POST /api/v1/listings`, `PUT /api/v1/listings/:listingId`, `DELETE /api/v1/listings/:listingId` (soft delete)
+- `POST /api/v1/listings/:listingId/images`, `DELETE /api/v1/listings/:listingId/images/:imageId`, `PATCH /api/v1/listings/:listingId/images/reorder` (local disk in `LISTING_STORAGE_DIR` or optional `CLOUDINARY_URL`)
+- `POST /api/v1/listings/:listingId/report` (Bearer, duplicate prevention)
+- `POST /api/v1/listings/:listingId/enquire` (Bearer, reuses mutual-match `conversationId` if matched, otherwise creates a `listing_enquiries` record and notifies owner)
+
+### Saved Listings
+- `GET /api/v1/saved-listings`, `POST /api/v1/saved-listings/:listingId`, `DELETE /api/v1/saved-listings/:listingId`
+
+### Admin Listing Moderation
+- `GET /api/v1/admin/listings`, `GET /api/v1/admin/listings/:listingId`, `PATCH /api/v1/admin/listings/:listingId/moderation` (`APPROVE`, `REJECT`, `SUSPEND`)
+- `GET /api/v1/admin/listing-reports`, `PATCH /api/v1/admin/listing-reports/:reportId/status`
+- `POST /api/v1/admin/amenities`, `PATCH /api/v1/admin/amenities/:amenityId`
 - `age` is stored as a number and doesn't advance on its own. Consider collecting date of birth before launch.
 - **Discovery is computed per request.** There's no Redis, so nothing is cached. Each request scores at most `DISCOVERY_CANDIDATE_POOL` (default 500) prefiltered candidates, newest accounts first. That's fine at launch scale; see `docs/MATCHING.md` for the Redis plan.
 - **Offset pagination** (per the Phase 3A spec) can shift after likes/passes; swipe clients should re-request page 1.
 - **Temperature preference isn't scored.** It's only enforced when marked non-negotiable.
 - **Unmatched pairs can't rematch,** and there's no "who liked me" list yet; only the count is exposed.
 - **Reporting and moderation** aren't built yet; blocking is the only safety control in this phase.
+
+## Phase 7A: Advanced Matching, Smart Recommendations & Assisted Matching
+
+### Centralized Compatibility Weights (`src/modules/matching/matching.config.js`)
+- `sleep`: 15%, `cleaning`: 12%, `budget`: 15%, `location`: 12%, `smokingDrinking`: 12%, `guestsParties`: 8%, `workRoutine`: 8%, `moveIn`: 7%, `food`: 4%, `pets`: 3%, `privacy`: 3%, `hobbies`: 1% (Total: 100%).
+- Missing lifestyle, location, or move-in data is explicitly marked as `UNKNOWN` / `missingCategories` and scored neutrally (`MISSING_DATA_SCORE = 50`).
+- Non-negotiable conflicts (`hardConflicts.length > 0`) always mark `isEligible: false` and cannot be overridden by high category scores or feedback.
+
+### Recommendations & Feedback
+- `GET /api/v1/recommendations` — Ranked, paginated smart recommendations with server-side filters (`minCompatibility`, `city`, `locality`, `minBudget`, `maxBudget`, `moveInDate`, `sleepTime`, `smokingHabit`, `drinkingHabit`, `workMode`, `petPreference`), excluding blocked and passed profiles.
+- `GET /api/v1/recommendations/:userId/compatibility` — Detailed directional + mutual compatibility breakdown (`locationCompatibility`, `budgetCompatibility`, `moveInCompatibility`, `hardConflicts`, `isEligible`, `strengths`, `potentialConflicts`, `explanation`).
+- `POST /api/v1/recommendations/feedback` — Upserts `RELEVANT`, `NOT_RELEVANT`, `INTERESTED`, or `NOT_INTERESTED` in `recommendation_feedback` without duplicates.
+
+### Assisted Matching
+- `POST /api/v1/assisted-matching/requests` — Submit an assisted matching request.
+- `GET /api/v1/assisted-matching/requests/me` — View own requests and admin suggestions.
+- `POST /api/v1/assisted-matching/requests/:requestId/respond` — Accept or decline a suggestion (`ACCEPTED` / `DECLINED`). Never auto-creates a `Match`; both users must confirm via `POST /api/v1/discovery/action`.
+- Admin endpoints: `GET /api/v1/admin/assisted-matching/requests`, `GET /api/v1/admin/assisted-matching/requests/:requestId`, `PATCH /api/v1/admin/assisted-matching/requests/:requestId`.

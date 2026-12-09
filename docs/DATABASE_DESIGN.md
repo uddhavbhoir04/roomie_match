@@ -447,6 +447,25 @@ All FKs cascade from `users`.
 | `user_notifications` | `public_id` (UUID), `user_id`, `type` (`NEW_MATCH`/`NEW_MESSAGE`/`CHAT_ACTIVITY`), `title`, `body`, `reference_id`, `is_read`, `read_at` | `UNIQUE (public_id)`, `KEY (user_id, is_read, id)`, `KEY (user_id, created_at)` |
 | `user_reports` | `public_id` (UUID), `reporter_user_id`, `reported_user_id`, `reason` (`INAPPROPRIATE_BEHAVIOUR`/`HARASSMENT`/`SPAM`/`FAKE_PROFILE`/`SCAM`/`OTHER`), `description`, `status` | `UNIQUE (public_id)`, `CHECK (reporter_user_id <> reported_user_id)`, `KEY (status, created_at)`, `KEY (reported_user_id)`, `KEY (reporter_user_id)` |
 
+### 4.10c `email_verification_tokens`, `user_verifications`, `admin_audit_logs` *(Phase 5A, implemented)*
+
+| Table | Purpose & Key Columns | Keys & Rules |
+|---|---|---|
+| `email_verification_tokens` | `user_id`, `token_hash` (SHA-256), `expires_at`, `used_at` | `UNIQUE (token_hash)`, `KEY (user_id, used_at)`, `KEY (expires_at)` |
+| `user_verifications` | `public_id` (UUID), `user_id`, `verification_type` (`IDENTITY`), `status`, `document_storage_key` (private), `document_type`, `document_mime_type`, `document_size_bytes`, `submitted_at`, `reviewed_at`, `reviewed_by`, `rejection_reason` | `UNIQUE (public_id)`, `KEY (user_id, status)`, `KEY (status, submitted_at)` |
+| `admin_audit_logs` | `public_id` (UUID), `actor_user_id`, `action`, `target_type`, `target_public_id`, `details`, `created_at` | `UNIQUE (public_id)`, `KEY (actor_user_id, created_at)`, `KEY (target_type, target_public_id)` |
+
+### 4.10d `property_listings`, `property_listing_images`, `property_amenities`, `saved_property_listings`, `property_listing_reports`, `listing_enquiries` *(Phase 6A, implemented)*
+
+| Table | Purpose & Key Columns | Keys & Rules |
+|---|---|---|
+| `property_listings` | `public_id` (UUID), `owner_id`, `title`, `listing_type`, `property_type`, `city`, `locality`, `monthly_rent`, `security_deposit`, `available_from`, `furnishing_status`, `status`, `moderation_status`, `deleted_at` | `UNIQUE (public_id)`, `KEY (moderation_status, status, city, locality, monthly_rent)`, `KEY (owner_id, deleted_at)` |
+| `property_listing_images` | `public_id` (UUID), `listing_id`, `image_url`, `storage_key`, `display_order` | `UNIQUE (public_id)`, `KEY (listing_id, display_order)` |
+| `property_amenities` / `property_listing_amenities` | `name` (15 seeded amenities), `icon`, `is_active`; join table `(listing_id, amenity_id)` | `UNIQUE (name)`, `UNIQUE (listing_id, amenity_id)` |
+| `saved_property_listings` | `user_id`, `listing_id` | `UNIQUE (user_id, listing_id)` |
+| `property_listing_reports` | `public_id`, `listing_id`, `reported_by`, `reason`, `description`, `status`, `reviewed_by` | `UNIQUE (public_id)`, `UNIQUE (listing_id, reported_by)` |
+| `listing_enquiries` | `public_id`, `listing_id`, `enquirer_user_id`, `owner_user_id`, `message`, `match_conversation_id`, `status` | `UNIQUE (public_id)`, `UNIQUE (listing_id, enquirer_user_id)` |
+
 ### 4.11 `chat_rooms`
 
 | Column | Type | Key | Null | Default |

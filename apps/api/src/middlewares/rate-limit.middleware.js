@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.chatMessageLimiter = exports.loginRateLimiter = exports.discoveryActionLimiter = exports.authRateLimiter = void 0;
+exports.emailVerificationLimiter = exports.chatMessageLimiter = exports.loginRateLimiter = exports.discoveryActionLimiter = exports.authRateLimiter = void 0;
 exports.allowSocketMessage = allowSocketMessage;
 const express_rate_limit_1 = require("express-rate-limit");
 const env_js_1 = require("../config/env.js");
@@ -66,3 +66,12 @@ function allowSocketMessage(userId) {
     bucket.count += 1;
     return true;
 }
+/** Resending verification emails per authenticated user per 15-minute window. */
+exports.emailVerificationLimiter = (0, express_rate_limit_1.rateLimit)({
+    windowMs: WINDOW_MS,
+    limit: env_js_1.env.EMAIL_VERIFICATION_RATE_LIMIT_MAX,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    keyGenerator: (req) => `email-verify:${req.auth?.userId ?? (0, express_rate_limit_1.ipKeyGenerator)(req.ip ?? "unknown")}`,
+    handler: tooMany("Too many verification email requests. Please wait a few minutes and try again."),
+});

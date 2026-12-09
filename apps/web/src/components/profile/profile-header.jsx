@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Briefcase, CalendarDays, MapPin, Pencil, SlidersHorizontal, Utensils, Wallet } from "lucide-react";
+import { Briefcase, CalendarDays, MailCheck, MapPin, Pencil, ShieldCheck, SlidersHorizontal, Utensils, Wallet } from "lucide-react";
 import { UserAvatar } from "@/components/app/user-avatar";
+import { VerifiedBadge } from "@/components/roommate/verified-badge";
 import { Button } from "@/components/ui/button";
 import { labelFor } from "@/constants/options";
 import { ROUTES } from "@/lib/routes";
 import { budgetText, cityLabel, formatDate, localityLabels } from "@/lib/summaries";
-export function ProfileHeader({ profile }) {
+export function ProfileHeader({ profile, isIdentityVerified = false, isEmailVerified = false }) {
     const localities = localityLabels(profile.city, profile.preferredLocalities);
     const facts = [
         { icon: MapPin, label: "Location", value: profile.city ? `${cityLabel(profile.city)}${localities.length ? ` · ${localities.join(", ")}` : ""}` : null },
@@ -18,10 +19,13 @@ export function ProfileHeader({ profile }) {
       <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start">
         <UserAvatar name={profile.fullName} src={profile.profileImage} className="size-20 text-2xl ring-4 ring-cream sm:size-24 sm:text-3xl"/>
         <div className="min-w-0 flex-1">
-          <h1 id="profile-name" className="text-2xl font-extrabold text-ink sm:text-3xl">
-            {profile.fullName}
-            {profile.age ? <span className="font-semibold text-ink-soft">, {profile.age}</span> : null}
-          </h1>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 id="profile-name" className="text-2xl font-extrabold text-ink sm:text-3xl">
+              {profile.fullName}
+              {profile.age ? <span className="font-semibold text-ink-soft">, {profile.age}</span> : null}
+            </h1>
+            {isIdentityVerified ? <VerifiedBadge /> : null}
+          </div>
           {profile.occupation ? (<p className="mt-1 flex items-center gap-1.5 text-muted-foreground">
               <Briefcase className="size-4" aria-hidden="true"/>
               {profile.occupation}
@@ -43,7 +47,7 @@ export function ProfileHeader({ profile }) {
         </div>
       </div>
 
-      <div className="relative mt-6 flex flex-col gap-2.5 sm:flex-row">
+      <div className="relative mt-6 flex flex-wrap gap-2.5">
         <Button asChild size="lg">
           <Link href={ROUTES.editProfile}>
             <Pencil data-icon="inline-start" aria-hidden="true"/>
@@ -54,6 +58,20 @@ export function ProfileHeader({ profile }) {
           <Link href={ROUTES.editLifestyle}>
             <SlidersHorizontal data-icon="inline-start" aria-hidden="true"/>
             Edit lifestyle & preferences
+          </Link>
+        </Button>
+        {!isEmailVerified ? (
+          <Button asChild size="lg" variant="outline" className="bg-white">
+            <Link href={ROUTES.verifyEmail}>
+              <MailCheck data-icon="inline-start" aria-hidden="true"/>
+              Verify email
+            </Link>
+          </Button>
+        ) : null}
+        <Button asChild size="lg" variant="outline" className="bg-white">
+          <Link href={ROUTES.verification}>
+            <ShieldCheck data-icon="inline-start" aria-hidden="true"/>
+            {isIdentityVerified ? "Verification status" : "Verify identity"}
           </Link>
         </Button>
       </div>
