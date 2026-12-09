@@ -20,6 +20,8 @@ const listings_routes_js_1 = require("../modules/listings/listings.routes.js");
 const saved_listings_routes_js_1 = require("../modules/saved-listings/saved-listings.routes.js");
 const recommendations_routes_js_1 = require("../modules/recommendations/recommendations.routes.js");
 const assisted_matching_routes_js_1 = require("../modules/assisted-matching/assisted-matching.routes.js");
+const membership_routes_js_1 = require("../modules/membership/membership.routes.js");
+const admin_membership_routes_js_1 = require("../modules/membership/admin-membership.routes.js");
 /**
  * Root API router, mounted at /api.
  * - /api/health is unversioned (Render / uptime checks).
@@ -45,4 +47,6 @@ exports.v1Router.use("/listings", listings_routes_js_1.listingsRouter);
 exports.v1Router.use("/saved-listings", saved_listings_routes_js_1.savedListingsRouter);
 exports.v1Router.use("/recommendations", recommendations_routes_js_1.recommendationsRouter);
 exports.v1Router.use("/assisted-matching", assisted_matching_routes_js_1.assistedMatchingRouter);
+exports.v1Router.use("/membership", membership_routes_js_1.membershipRouter);
+exports.v1Router.use("/admin/membership", admin_membership_routes_js_1.adminMembershipRouter);
 exports.apiRouter.use("/v1", exports.v1Router);

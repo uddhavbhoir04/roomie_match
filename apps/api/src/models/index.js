@@ -60,6 +60,16 @@ const recommendation_feedback_js_1 = require("./recommendation-feedback.js");
 Object.defineProperty(exports, "RecommendationFeedback", { enumerable: true, get: function () { return recommendation_feedback_js_1.RecommendationFeedback; } });
 const assisted_matching_request_js_1 = require("./assisted-matching-request.js");
 Object.defineProperty(exports, "AssistedMatchingRequest", { enumerable: true, get: function () { return assisted_matching_request_js_1.AssistedMatchingRequest; } });
+const membership_plan_js_1 = require("./membership-plan.js");
+Object.defineProperty(exports, "MembershipPlan", { enumerable: true, get: function () { return membership_plan_js_1.MembershipPlan; } });
+const membership_subscription_js_1 = require("./membership-subscription.js");
+Object.defineProperty(exports, "MembershipSubscription", { enumerable: true, get: function () { return membership_subscription_js_1.MembershipSubscription; } });
+const plan_entitlement_js_1 = require("./plan-entitlement.js");
+Object.defineProperty(exports, "PlanEntitlement", { enumerable: true, get: function () { return plan_entitlement_js_1.PlanEntitlement; } });
+const membership_usage_js_1 = require("./membership-usage.js");
+Object.defineProperty(exports, "MembershipUsage", { enumerable: true, get: function () { return membership_usage_js_1.MembershipUsage; } });
+const membership_audit_log_js_1 = require("./membership-audit-log.js");
+Object.defineProperty(exports, "MembershipAuditLog", { enumerable: true, get: function () { return membership_audit_log_js_1.MembershipAuditLog; } });
 user_js_1.User.initModel(sequelize_js_1.sequelize);
 user_profile_js_1.UserProfile.initModel(sequelize_js_1.sequelize);
 user_location_js_1.UserLocation.initModel(sequelize_js_1.sequelize);
@@ -88,6 +98,11 @@ property_listing_report_js_1.PropertyListingReport.initModel(sequelize_js_1.sequ
 listing_enquiry_js_1.ListingEnquiry.initModel(sequelize_js_1.sequelize);
 recommendation_feedback_js_1.RecommendationFeedback.initModel(sequelize_js_1.sequelize);
 assisted_matching_request_js_1.AssistedMatchingRequest.initModel(sequelize_js_1.sequelize);
+membership_plan_js_1.MembershipPlan.initModel(sequelize_js_1.sequelize);
+membership_subscription_js_1.MembershipSubscription.initModel(sequelize_js_1.sequelize);
+plan_entitlement_js_1.PlanEntitlement.initModel(sequelize_js_1.sequelize);
+membership_usage_js_1.MembershipUsage.initModel(sequelize_js_1.sequelize);
+membership_audit_log_js_1.MembershipAuditLog.initModel(sequelize_js_1.sequelize);
 user_js_1.User.hasOne(user_profile_js_1.UserProfile, { foreignKey: "userId", as: "profile", onDelete: "CASCADE" });
 user_profile_js_1.UserProfile.belongsTo(user_js_1.User, { foreignKey: "userId", as: "user" });
 user_js_1.User.hasOne(user_location_js_1.UserLocation, { foreignKey: "userId", as: "location", onDelete: "CASCADE" });
@@ -121,3 +136,11 @@ property_amenity_js_1.PropertyAmenity.belongsToMany(property_listing_js_1.Proper
 assisted_matching_request_js_1.AssistedMatchingRequest.belongsTo(user_js_1.User, { foreignKey: "requesterId", as: "requester" });
 assisted_matching_request_js_1.AssistedMatchingRequest.belongsTo(user_js_1.User, { foreignKey: "suggestedUserId", as: "suggestedUser" });
 assisted_matching_request_js_1.AssistedMatchingRequest.belongsTo(user_js_1.User, { foreignKey: "assignedAdminId", as: "assignedAdmin" });
+
+// Phase 8A: Membership & Entitlements associations
+membership_plan_js_1.MembershipPlan.hasMany(plan_entitlement_js_1.PlanEntitlement, { foreignKey: "planId", as: "entitlements", onDelete: "CASCADE" });
+plan_entitlement_js_1.PlanEntitlement.belongsTo(membership_plan_js_1.MembershipPlan, { foreignKey: "planId", as: "plan" });
+membership_plan_js_1.MembershipPlan.hasMany(membership_subscription_js_1.MembershipSubscription, { foreignKey: "planId", as: "subscriptions" });
+membership_subscription_js_1.MembershipSubscription.belongsTo(membership_plan_js_1.MembershipPlan, { foreignKey: "planId", as: "plan" });
+user_js_1.User.hasMany(membership_subscription_js_1.MembershipSubscription, { foreignKey: "userId", as: "subscriptions", onDelete: "CASCADE" });
+membership_subscription_js_1.MembershipSubscription.belongsTo(user_js_1.User, { foreignKey: "userId", as: "user" });

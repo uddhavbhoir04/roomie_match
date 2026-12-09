@@ -879,3 +879,35 @@ All admin actions are recorded in `admin_audit_logs`:
 - `GET /api/v1/assisted-matching/requests/me` — View own requests and admin suggestions.
 - `POST /api/v1/assisted-matching/requests/:requestId/respond` — Accept or decline a suggestion (`ACCEPTED` / `DECLINED`). Never auto-creates a `Match`; both users must confirm via `POST /api/v1/discovery/action`.
 - Admin endpoints: `GET /api/v1/admin/assisted-matching/requests`, `GET /api/v1/admin/assisted-matching/requests/:requestId`, `PATCH /api/v1/admin/assisted-matching/requests/:requestId`.
+
+## Phase 8A: Membership & Feature Entitlements
+
+### Plan & Entitlement Structure
+- **Tables:** `membership_plans`, `membership_subscriptions`, `plan_entitlements`, `membership_usage`, `membership_audit_logs`.
+- **Feature Codes (`src/constants/membership.js`):** `ADVANCED_DISCOVERY_FILTERS`, `ENHANCED_COMPATIBILITY_INSIGHTS`, `PROFILE_VISIBILITY_BOOST`, `FEATURED_PROPERTY_LISTING`, `ASSISTED_MATCHING_PRIORITY`, `MEMBERSHIP_INSIGHTS`.
+- **Default Behavior:** New users and users with expired/cancelled/revoked subscriptions automatically fall back to the `FREE` plan. Core discovery, mutual-match chat, compatibility eligibility, hard-conflict checks, safety, blocking, reporting, and verification remain free.
+- **No Live Payments:** Live payment gateways are intentionally excluded in Phase 8A. Admins can configure plan pricing/entitlements and manually grant or revoke memberships (`source: "ADMIN"`), which are never represented as payment-provider purchases.
+
+### User Endpoints
+- `GET /api/v1/membership/plans` — Public active plans and entitlements.
+- `GET /api/v1/membership/me` — Current effective plan, subscription status, dates, and entitlements.
+- `GET /api/v1/membership/entitlements` — Effective feature access for the authenticated user.
+- `GET /api/v1/membership/usage` — Current period usage for limited features.
+- `POST /api/v1/membership/cancel` — Cancels active non-free subscription while preserving history.
+
+### Admin Endpoints (`admin` / `super_admin`)
+- `GET /api/v1/admin/membership/plans`, `POST /api/v1/admin/membership/plans`, `GET /api/v1/admin/membership/plans/:planId`, `PUT /api/v1/admin/membership/plans/:planId`, `PATCH /api/v1/admin/membership/plans/:planId/status`, `PUT /api/v1/admin/membership/plans/:planId/entitlements`
+- `GET /api/v1/admin/membership/subscriptions`, `GET /api/v1/admin/membership/subscriptions/:subscriptionId`, `POST /api/v1/admin/membership/users/:userId/assign`, `PATCH /api/v1/admin/membership/subscriptions/:subscriptionId/revoke`
+- `POST /api/v1/admin/membership/expire` — Idempotently marks overdue `ACTIVE` subscriptions as `EXPIRED`.
+
+## Phase 8C: Upstash Redis REST Integration (Free-Tier Optimized)
+
+- **SDK:** `@upstash/redis` (HTTP REST client, no TCP socket pool required).
+- **Environment Variables:**
+  - `UPSTASH_REDIS_REST_URL` — Upstash REST endpoint URL (private).
+  - `UPSTASH_REDIS_REST_TOKEN` — Upstash REST token (private).
+  - `REDIS_ENABLED` — `"true"` or `"false"` (default `"false"`). When `"false"` or unconfigured, all requests fall back cleanly to MySQL.
+  - `REDIS_KEY_PREFIX` — Key prefix (default `"roomiematch:"`).
+- **Cached Data:**
+  - `roomiematch:membership:plans:active` (TTL: 300s / 5 minutes) — caches `GET /api/v1/membership/plans` and invalidates automatically when an admin creates, updates, toggles status on, or updates entitlements for a plan.
+- **Health Check:** `GET /api/health/db` includes `{ redis: { enabled, ok, latencyMs } }`.

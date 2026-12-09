@@ -29,6 +29,11 @@ const _20261205000500_create_listing_reports_js_1 = require("./20261205000500-cr
 const _20261205000600_create_listing_enquiries_js_1 = require("./20261205000600-create-listing-enquiries.js");
 const _20261206000100_create_recommendation_feedback_js_1 = require("./20261206000100-create-recommendation-feedback.js");
 const _20261206000200_create_assisted_matching_requests_js_1 = require("./20261206000200-create-assisted-matching-requests.js");
+const _20261207000100_create_membership_plans_js_1 = require("./20261207000100-create-membership-plans.js");
+const _20261207000200_create_membership_subscriptions_js_1 = require("./20261207000200-create-membership-subscriptions.js");
+const _20261207000300_create_plan_entitlements_js_1 = require("./20261207000300-create-plan-entitlements.js");
+const _20261207000400_create_membership_usage_js_1 = require("./20261207000400-create-membership-usage.js");
+const _20261207000500_create_membership_audit_logs_js_1 = require("./20261207000500-create-membership-audit-logs.js");
 /**
  * Ordered registry of migrations. Append new entries; never edit or reorder applied ones.
  * An explicit list (instead of a glob) works identically under tsx and compiled dist/.
@@ -62,4 +67,9 @@ exports.migrations = [
     { name: "20261205000600-create-listing-enquiries", ..._20261205000600_create_listing_enquiries_js_1.migration },
     { name: "20261206000100-create-recommendation-feedback", ..._20261206000100_create_recommendation_feedback_js_1.migration },
     { name: "20261206000200-create-assisted-matching-requests", ..._20261206000200_create_assisted_matching_requests_js_1.migration },
+    { name: "20261207000100-create-membership-plans", ..._20261207000100_create_membership_plans_js_1.migration },
+    { name: "20261207000200-create-membership-subscriptions", ..._20261207000200_create_membership_subscriptions_js_1.migration },
+    { name: "20261207000300-create-plan-entitlements", ..._20261207000300_create_plan_entitlements_js_1.migration },
+    { name: "20261207000400-create-membership-usage", ..._20261207000400_create_membership_usage_js_1.migration },
+    { name: "20261207000500-create-membership-audit-logs", ..._20261207000500_create_membership_audit_logs_js_1.migration },
 ];

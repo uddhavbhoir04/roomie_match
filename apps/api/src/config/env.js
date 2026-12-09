@@ -72,6 +72,11 @@ const envSchema = zod_1.z
     LISTING_MAX_IMAGE_MB: zod_1.z.coerce.number().int().min(1).max(10).default(5),
     LISTING_MAX_IMAGES: zod_1.z.coerce.number().int().min(1).max(20).default(8),
     CLOUDINARY_URL: zod_1.z.string().optional(),
+    // ---- Upstash Redis REST (optional, free-tier optimized) ----
+    UPSTASH_REDIS_REST_URL: zod_1.z.string().url().optional().or(zod_1.z.literal("")),
+    UPSTASH_REDIS_REST_TOKEN: zod_1.z.string().optional(),
+    REDIS_ENABLED: bool("false"),
+    REDIS_KEY_PREFIX: zod_1.z.string().default("roomiematch:"),
 })
     .transform((e) => ({
     ...e,

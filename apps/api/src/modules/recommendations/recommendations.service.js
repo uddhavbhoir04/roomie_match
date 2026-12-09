@@ -23,6 +23,7 @@ const {
   loadSubjects,
   prefilterCandidateIds,
 } = require("../matching/subjects.repository.js");
+const { hasFeatureAccess } = require("../membership/membership.service.js");
 
 const FEEDBACK_SCORE_DELTA = {
   RELEVANT: 3,
@@ -150,11 +151,15 @@ async function getCompatibilityDetails(userId, targetPublicId) {
     throw AppError.notFound(PROFILE_UNAVAILABLE);
   }
 
-  const result = compatibility(viewer, target);
+  const [result, enhanced] = await Promise.all([
+    Promise.resolve(compatibility(viewer, target)),
+    hasFeatureAccess(viewer.userId, "ENHANCED_COMPATIBILITY_INSIGHTS"),
+  ]);
   return {
     targetUserId: target.publicId,
     profile: serializeProfileCard(target),
     ...result,
+    enhancedInsightsAvailable: enhanced,
   };
 }
 

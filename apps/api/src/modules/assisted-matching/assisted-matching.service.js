@@ -6,6 +6,7 @@ const { buildPagination, offsetOf } = require("../../utils/pagination.js");
 const { compatibility } = require("../matching/matching.service.js");
 const { serializeProfileCard } = require("../matching/profile-card.serializer.js");
 const { isBlockedEitherWay, isComplete, loadSubjects } = require("../matching/subjects.repository.js");
+const { consumeFeatureUsage, hasFeatureAccess } = require("../membership/membership.service.js");
 
 function serializeAssistedRequest(row, subjectsMap) {
   const requesterSubject = subjectsMap?.get(Number(row.requesterId));
@@ -47,6 +48,16 @@ async function createRequest(userId, input) {
     throw AppError.forbidden("Account is not active");
   }
 
+  let priorityTier = "STANDARD";
+  if (await hasFeatureAccess(userId, "ASSISTED_MATCHING_PRIORITY")) {
+    try {
+      await consumeFeatureUsage(userId, "ASSISTED_MATCHING_PRIORITY");
+      priorityTier = "PRIORITY";
+    } catch {
+      // Standard assisted matching remains free even if monthly priority quota is exhausted.
+    }
+  }
+
   const row = await AssistedMatchingRequest.create({
     requesterId: userId,
     preferredCity: input.preferredCity ? input.preferredCity.toLowerCase() : null,
@@ -59,7 +70,10 @@ async function createRequest(userId, input) {
   });
 
   const subjects = await loadSubjects([userId]);
-  return serializeAssistedRequest(row, subjects);
+  return {
+    ...serializeAssistedRequest(row, subjects),
+    priorityTier,
+  };
 }
 
 async function listMyRequests(userId, q) {
