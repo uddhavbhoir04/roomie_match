@@ -10,8 +10,8 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
-    include: ["src/**/*.test.{ts,tsx}"],
-    setupFiles: ["src/test/setup.ts"],
+    include: ["src/**/*.test.{js,jsx}"],
+    setupFiles: ["src/test/setup.js"],
     // Node's fetch needs absolute URLs; MSW intercepts this origin.
     env: { NEXT_PUBLIC_API_URL: "http://api.test/api" },
     css: false,
