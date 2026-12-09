@@ -1,7 +1,8 @@
 import { sessionSchema } from "@/schemas/api";
 import { useAuthStore } from "@/store/auth-store";
 import { ApiError } from "./errors";
-export const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api").replace(/\/$/, "");
+const rawApiBase = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api").replace(/\/+$/, "");
+export const API_BASE = rawApiBase.endsWith("/api") ? rawApiBase : `${rawApiBase}/api`;
 async function send(path, options) {
     const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
     const headers = { Accept: "application/json" };
