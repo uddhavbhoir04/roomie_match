@@ -46,7 +46,7 @@ export function MatchingShell({ children }) {
             router.replace(ROUTES.onboarding);
     }, [incomplete, router]);
     if (viewer.status === "loading")
-        return <PageLoader label="Loading RoomieMatch…"/>;
+        return <PageLoader label="Loading FlatBuddy…"/>;
     if (viewer.status === "error")
         return <LoadError message={errorMessage(viewer.error)} onRetry={viewer.reload}/>;
     if (incomplete)

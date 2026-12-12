@@ -1,7 +1,7 @@
 import { RecommendationsScreen } from "@/components/recommendations/recommendations-screen";
 
 export const metadata = {
-  title: "Smart Recommendations | RoomieMatch",
+  title: "Smart Recommendations | FlatBuddy",
   description: "Personalized roommate recommendations ranked by mutual lifestyle compatibility.",
 };
 

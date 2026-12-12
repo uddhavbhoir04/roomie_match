@@ -72,7 +72,7 @@ export function LoginForm() {
       </Button>
 
       <p className="text-center text-sm text-muted-foreground">
-        New to RoomieMatch?{" "}
+        New to FlatBuddy?{" "}
         <Link href={ROUTES.register} className="font-semibold text-coral-ink underline-offset-4 hover:underline">
           Create an account
         </Link>

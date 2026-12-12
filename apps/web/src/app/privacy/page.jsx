@@ -2,7 +2,7 @@ import { SimplePage } from "@/components/layout/simple-page";
 import { siteConfig } from "@/lib/site-config";
 export const metadata = {
     title: "Privacy Policy",
-    description: "How RoomieMatch will handle your personal data.",
+    description: "How FlatBuddy will handle your personal data.",
     alternates: { canonical: "/privacy" },
 };
 export default function PrivacyPage() {

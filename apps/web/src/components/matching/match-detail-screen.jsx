@@ -87,7 +87,7 @@ export function MatchDetailScreen({ matchId }) {
                 </h2>
                 <p className="mt-1 text-sm text-white/75">
                   {active
-            ? `Message ${name} directly in RoomieMatch to discuss move-in dates, budget split, and house rules.`
+            ? `Message ${name} directly in FlatBuddy to discuss move-in dates, budget split, and house rules.`
             : "This match has ended, so new messages cannot be sent."}
                 </p>
               </div>

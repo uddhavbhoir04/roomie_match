@@ -2,7 +2,7 @@ import { SimplePage } from "@/components/layout/simple-page";
 import { siteConfig } from "@/lib/site-config";
 export const metadata = {
     title: "About",
-    description: "Why we're building RoomieMatch — lifestyle-based roommate matching for India.",
+    description: "Why we're building FlatBuddy — lifestyle-based roommate matching for India.",
     alternates: { canonical: "/about" },
 };
 export default function AboutPage() {

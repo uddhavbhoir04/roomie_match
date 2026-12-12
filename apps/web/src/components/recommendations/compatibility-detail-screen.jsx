@@ -90,7 +90,7 @@ export function CompatibilityDetailScreen({ userId }) {
             <p className="font-semibold">Not eligible due to non-negotiable preference conflicts</p>
             <p>
               This profile conflicts with one or more non-negotiable requirements (
-              {data.hardConflicts.join(", ")}). RoomieMatch does not recommend incompatible matches
+              {data.hardConflicts.join(", ")}). FlatBuddy does not recommend incompatible matches
               regardless of category scores.
             </p>
           </div>

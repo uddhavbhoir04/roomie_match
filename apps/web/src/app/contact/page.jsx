@@ -2,7 +2,7 @@ import { SimplePage } from "@/components/layout/simple-page";
 import { siteConfig } from "@/lib/site-config";
 export const metadata = {
     title: "Contact",
-    description: "Get in touch with the RoomieMatch team.",
+    description: "Get in touch with the FlatBuddy team.",
     alternates: { canonical: "/contact" },
 };
 export default function ContactPage() {

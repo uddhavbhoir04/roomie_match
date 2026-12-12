@@ -212,7 +212,7 @@ export function ExploreFeatures() {
               id="explore-heading"
               className="mt-2 font-heading text-3xl font-extrabold tracking-tight text-[#20243A] sm:text-4xl"
             >
-              Explore RoomieMatch
+              Explore FlatBuddy
             </h2>
             <p className="mt-2.5 text-base text-[#73778A]">
               Swipe through roommate matching, smart compatibility, room listings, and real-time

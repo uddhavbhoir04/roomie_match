@@ -100,7 +100,7 @@ export function useProfileActions({ onMatch } = {}) {
             const store = useDiscoveryStore.getState();
             store.removeCard(profile.userId);
             store.setSaved(profile.userId, false);
-            toast.success(`${profile.displayName} is blocked`, { description: "You won't see each other on RoomieMatch." });
+            toast.success(`${profile.displayName} is blocked`, { description: "You won't see each other on FlatBuddy." });
             return true;
         }
         catch (error) {

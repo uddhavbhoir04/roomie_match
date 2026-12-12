@@ -1,7 +1,7 @@
 import { RegisterForm } from "@/components/auth/register-form";
 export const metadata = {
     title: "Create your account",
-    description: "Join RoomieMatch and find flatmates who match your lifestyle.",
+    description: "Join FlatBuddy and find flatmates who match your lifestyle.",
     robots: { index: false, follow: true },
 };
 export default function RegisterPage() {

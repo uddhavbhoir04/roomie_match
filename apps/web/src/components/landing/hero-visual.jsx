@@ -21,7 +21,7 @@ export function HeroVisual() {
             animate: { opacity: 1, y: 0 },
             transition: { duration: 0.7, delay, ease },
         };
-    return (<div role="img" aria-label="Preview of a RoomieMatch demo profile card showing a 92% lifestyle match with shared habits: asleep by 11 PM, smoke-free home and daily tidying." className="relative mx-auto w-full max-w-[26rem] select-none lg:max-w-[28rem]">
+    return (<div role="img" aria-label="Preview of a FlatBuddy demo profile card showing a 92% lifestyle match with shared habits: asleep by 11 PM, smoke-free home and daily tidying." className="relative mx-auto w-full max-w-[26rem] select-none lg:max-w-[28rem]">
       {/* Back card */}
       <motion.div aria-hidden="true" {...enter(0.1, 10)} className="absolute inset-x-6 top-6 bottom-10 rotate-[5deg] rounded-[2rem] bg-lavender/60"/>
       <motion.div aria-hidden="true" {...enter(0.15, 10)} className="absolute inset-x-3 top-3 bottom-6 -rotate-[3deg] rounded-[2rem] bg-white/80 shadow-soft"/>

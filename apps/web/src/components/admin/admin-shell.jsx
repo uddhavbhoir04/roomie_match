@@ -32,10 +32,10 @@ export function AdminShell({ children }) {
           </span>
           <h1 className="mt-4 font-heading text-2xl font-extrabold text-ink">Access denied</h1>
           <p className="mt-2 text-sm text-ink-soft">
-            This area is restricted to authorized RoomieMatch administrators.
+            This area is restricted to authorized FlatBuddy administrators.
           </p>
           <Button asChild size="lg" className="mt-6 w-full">
-            <Link href={ROUTES.discover}>Return to RoomieMatch</Link>
+            <Link href={ROUTES.discover}>Return to FlatBuddy</Link>
           </Button>
         </section>
       </div>

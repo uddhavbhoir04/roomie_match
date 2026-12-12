@@ -8,10 +8,10 @@ export function LogoMark({ className }) {
     </svg>);
 }
 export function Logo({ className }) {
-    return (<Link href="/" className={cn("inline-flex items-center gap-2 rounded-lg font-heading text-lg font-bold tracking-tight text-ink outline-none focus-visible:ring-3 focus-visible:ring-ring/50", className)} aria-label="RoomieMatch home">
+    return (<Link href="/" className={cn("inline-flex items-center gap-2 rounded-lg font-heading text-lg font-bold tracking-tight text-ink outline-none focus-visible:ring-3 focus-visible:ring-ring/50", className)} aria-label="FlatBuddy home">
       <LogoMark />
       <span>
-        Roomie<span className="text-coral-ink">Match</span>
+        Flat<span className="text-coral-ink">Buddy</span>
       </span>
     </Link>);
 }

@@ -1,7 +1,7 @@
 import { CreateListingScreen } from "@/components/listings/create-listing-screen";
 
 export const metadata = {
-  title: "Create Listing | RoomieMatch",
+  title: "Create Listing | FlatBuddy",
   description: "Post a room or flatshare listing for compatible roommates.",
 };
 

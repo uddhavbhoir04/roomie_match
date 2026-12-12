@@ -382,7 +382,7 @@ export function PropertyDetailScreen() {
           <DialogHeader>
             <DialogTitle className="text-xl font-bold text-ink">Report this listing</DialogTitle>
             <DialogDescription className="text-sm text-ink-soft">
-              Your report is confidential and helps keep RoomieMatch listings accurate.
+              Your report is confidential and helps keep FlatBuddy listings accurate.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleReport} className="space-y-4">

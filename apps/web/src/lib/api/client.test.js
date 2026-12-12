@@ -35,7 +35,7 @@ describe("apiRequest", () => {
         server.use(http.get(`${API}/v1/profile/me`, () => HttpResponse.error()));
         const error = await apiRequest("/v1/profile/me").catch((e) => e);
         expect(error.code).toBe("NETWORK_ERROR");
-        expect(errorMessage(error)).toMatch(/couldn't reach RoomieMatch/);
+        expect(errorMessage(error)).toMatch(/couldn't reach FlatBuddy/);
     });
     it("maps non-JSON proxy errors (backend down) to SERVICE_UNAVAILABLE", async () => {
         server.use(http.get(`${API}/v1/profile/me`, () => new HttpResponse("Bad gateway", { status: 502 })));

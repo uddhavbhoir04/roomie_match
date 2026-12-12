@@ -17,7 +17,7 @@ export function TrustSafety() {
           </h2>
           <p className="mt-4 text-lg leading-relaxed text-white/75">
             Inviting someone into your home takes trust. These protections are
-            on our roadmap and will roll out as RoomieMatch launches — we&apos;ll
+            on our roadmap and will roll out as FlatBuddy launches — we&apos;ll
             never label something verified until it truly is.
           </p>
         </div>

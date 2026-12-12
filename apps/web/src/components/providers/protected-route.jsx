@@ -26,7 +26,7 @@ export function ProtectedRoute({ children }) {
         <span className="grid size-14 place-items-center rounded-2xl bg-coral-tint text-coral-ink">
           <WifiOff className="size-6" aria-hidden="true"/>
         </span>
-        <h1 className="mt-5 text-2xl font-bold text-ink">We couldn&apos;t reach RoomieMatch</h1>
+        <h1 className="mt-5 text-2xl font-bold text-ink">We couldn&apos;t reach FlatBuddy</h1>
         <p className="mt-2 max-w-sm text-muted-foreground">Check your connection, then try again.</p>
         <Button size="lg" className="mt-6" onClick={retrySessionRestore}>
           Try again

@@ -9,7 +9,7 @@ export function VerifiedBadge({ className = "" }) {
   return (
     <Badge
       variant="success"
-      title="Identity document reviewed by RoomieMatch"
+      title="Identity document reviewed by FlatBuddy"
       className={`inline-flex items-center gap-1 text-xs font-semibold ${className}`.trim()}
     >
       <ShieldCheck className="size-3.5" aria-hidden="true" />

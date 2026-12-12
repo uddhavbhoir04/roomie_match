@@ -65,7 +65,7 @@ export function SafetyScreen() {
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6 text-sm text-ink-soft">
           <p>In an emergency in India, dial 112 immediately.</p>
           <Button asChild variant="outline">
-            <Link href={ROUTES.discover}>Back to RoomieMatch</Link>
+            <Link href={ROUTES.discover}>Back to FlatBuddy</Link>
           </Button>
         </div>
       </div>

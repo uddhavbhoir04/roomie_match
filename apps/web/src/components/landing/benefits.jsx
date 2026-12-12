@@ -4,7 +4,7 @@ import { SectionHeading } from "./section-heading";
 export function Benefits() {
     return (<section id="why" aria-labelledby="why-heading" className="section-y bg-white">
       <div className="container-page">
-        <SectionHeading id="why-heading" eyebrow="Why RoomieMatch" title="The right roommate changes everything about a flat" description="Same rent, same commute — but a completely different home when the person you live with fits your life."/>
+        <SectionHeading id="why-heading" eyebrow="Why FlatBuddy" title="The right roommate changes everything about a flat" description="Same rent, same commute — but a completely different home when the person you live with fits your life."/>
 
         <ul className="mt-14 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
           {benefits.map((item, i) => (<li key={item.title}>

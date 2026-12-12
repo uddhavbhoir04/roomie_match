@@ -100,11 +100,11 @@ export function VerifyEmailScreen() {
             <CheckCircle2 className="size-7" aria-hidden="true" />
           </span>
           <h1 className="mt-4 font-heading text-2xl font-extrabold text-ink">Email verified</h1>
-          <p className="mt-2 text-sm text-ink-soft">Your email address has been confirmed on RoomieMatch.</p>
+          <p className="mt-2 text-sm text-ink-soft">Your email address has been confirmed on FlatBuddy.</p>
           <div className="mt-6 flex flex-col gap-2">
             <Button asChild size="lg">
               <Link href={authStatus === "authenticated" ? ROUTES.profile : ROUTES.login}>
-                {authStatus === "authenticated" ? "Go to my profile" : "Log in to RoomieMatch"}
+                {authStatus === "authenticated" ? "Go to my profile" : "Log in to FlatBuddy"}
               </Link>
             </Button>
           </div>

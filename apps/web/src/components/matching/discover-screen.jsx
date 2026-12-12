@@ -206,7 +206,7 @@ export function DiscoverScreen() {
                 <Kbd>→</Kbd> Like · <Kbd>←</Kbd> Pass · <Kbd>S</Kbd> Save
               </li>
             </ul>
-            <p className="mt-3 text-xs text-white/60">RoomieMatch is for finding flatmates — not dates.</p>
+            <p className="mt-3 text-xs text-white/60">FlatBuddy is for finding flatmates — not dates.</p>
           </div>
         </div>
       </aside>

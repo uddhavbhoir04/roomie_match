@@ -27,13 +27,13 @@ export function SiteFooter() {
               in {siteConfig.launchCity}.
             </p>
             <div className="mt-5 flex items-center gap-2">
-              <a href={siteConfig.social.instagram} target="_blank" rel="noopener noreferrer" aria-label="RoomieMatch on Instagram (opens in a new tab)" className="grid size-10 place-items-center rounded-full bg-white text-ink shadow-soft transition-colors outline-none hover:text-coral-ink focus-visible:ring-3 focus-visible:ring-ring/50">
+              <a href={siteConfig.social.instagram} target="_blank" rel="noopener noreferrer" aria-label="FlatBuddy on Instagram (opens in a new tab)" className="grid size-10 place-items-center rounded-full bg-white text-ink shadow-soft transition-colors outline-none hover:text-coral-ink focus-visible:ring-3 focus-visible:ring-ring/50">
                 <InstagramIcon className="size-[1.125rem]"/>
               </a>
-              <a href={siteConfig.social.linkedin} target="_blank" rel="noopener noreferrer" aria-label="RoomieMatch on LinkedIn (opens in a new tab)" className="grid size-10 place-items-center rounded-full bg-white text-ink shadow-soft transition-colors outline-none hover:text-coral-ink focus-visible:ring-3 focus-visible:ring-ring/50">
+              <a href={siteConfig.social.linkedin} target="_blank" rel="noopener noreferrer" aria-label="FlatBuddy on LinkedIn (opens in a new tab)" className="grid size-10 place-items-center rounded-full bg-white text-ink shadow-soft transition-colors outline-none hover:text-coral-ink focus-visible:ring-3 focus-visible:ring-ring/50">
                 <LinkedInIcon className="size-[1.125rem]"/>
               </a>
-              <a href={`mailto:${siteConfig.contactEmail}`} aria-label="Email RoomieMatch" className="grid size-10 place-items-center rounded-full bg-white text-ink shadow-soft transition-colors outline-none hover:text-coral-ink focus-visible:ring-3 focus-visible:ring-ring/50">
+              <a href={`mailto:${siteConfig.contactEmail}`} aria-label="Email FlatBuddy" className="grid size-10 place-items-center rounded-full bg-white text-ink shadow-soft transition-colors outline-none hover:text-coral-ink focus-visible:ring-3 focus-visible:ring-ring/50">
                 <Mail className="size-[1.125rem]" aria-hidden="true"/>
               </a>
             </div>

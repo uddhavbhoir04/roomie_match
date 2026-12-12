@@ -2,7 +2,7 @@ import { SimplePage } from "@/components/layout/simple-page";
 import { siteConfig } from "@/lib/site-config";
 export const metadata = {
     title: "Terms",
-    description: "Terms of use for RoomieMatch.",
+    description: "Terms of use for FlatBuddy.",
     alternates: { canonical: "/terms" },
 };
 export default function TermsPage() {

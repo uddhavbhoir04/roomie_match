@@ -25,10 +25,10 @@ export class ApiError extends Error {
     }
 }
 const FRIENDLY = {
-    NETWORK_ERROR: "We couldn't reach RoomieMatch. Check your connection and try again.",
+    NETWORK_ERROR: "We couldn't reach FlatBuddy. Check your connection and try again.",
     RATE_LIMITED: "Too many attempts. Please wait a few minutes and try again.",
     INTERNAL_ERROR: "Something went wrong on our side. Please try again.",
-    SERVICE_UNAVAILABLE: "RoomieMatch is temporarily unavailable. Please try again shortly.",
+    SERVICE_UNAVAILABLE: "FlatBuddy is temporarily unavailable. Please try again shortly.",
     CONTRACT_ERROR: "We received an unexpected response. Please refresh and try again.",
 };
 /** A message suitable for a toast or form-level alert. */

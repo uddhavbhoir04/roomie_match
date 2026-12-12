@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-export const alt = "RoomieMatch — Find your space. Match your lifestyle.";
+export const alt = "FlatBuddy — Your next flatmate starts here.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export default function Image() {
@@ -15,14 +15,14 @@ export default function Image() {
         }}>
         <div style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 40, fontWeight: 800 }}>
           <div style={{ width: 64, height: 64, borderRadius: 20, background: "#FF7058" }}/>
-          RoomieMatch
+          FlatBuddy
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <div style={{ fontSize: 76, fontWeight: 800, lineHeight: 1.05, maxWidth: 950 }}>
             Your next roommate should match your lifestyle.
           </div>
           <div style={{ fontSize: 32, color: "#646879" }}>
-            Find your space. Match your lifestyle. · Launching in Mumbai
+            Your next flatmate starts here. · Launching in Mumbai
           </div>
         </div>
         <div style={{ display: "flex", gap: 14 }}>

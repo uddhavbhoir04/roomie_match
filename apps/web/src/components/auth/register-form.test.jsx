@@ -62,6 +62,6 @@ describe("RegisterForm", () => {
         render(<RegisterForm />);
         await fillValid(user);
         await user.click(screen.getByRole("button", { name: "Create account" }));
-        expect(await screen.findByText(/couldn't reach RoomieMatch/)).toBeInTheDocument();
+        expect(await screen.findByText(/couldn't reach FlatBuddy/)).toBeInTheDocument();
     });
 });
