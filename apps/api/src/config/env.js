@@ -90,6 +90,7 @@ const envSchema = zod_1.z
     }
     if (e.NODE_ENV === "production") {
         origins.add("https://roomie-match-o35o.onrender.com");
+        origins.add("https://flatbuddy-16s7.onrender.com");
     }
     return {
         ...e,
